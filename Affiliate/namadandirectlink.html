@@ -1,1 +1,2481 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>My Shopee Affiliate Notes</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 
+    <style>
+        :root {
+            --shopee-orange: #ee4d2d;
+            --shopee-orange-dark: #d73818;
+            --shopee-orange-soft: rgba(238, 77, 45, 0.1);
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --surface-muted: #f8fafc;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --success-green: #10b981;
+            --success-soft: rgba(16, 185, 129, 0.14);
+            --action-blue: #3b82f6;
+            --danger-red: #ef4444;
+            --warning-orange: #f59e0b;
+            --purple-grad: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+            --orange-grad: linear-gradient(135deg, #ff6533 0%, #ee4d2d 100%);
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --surface-muted: #0f172a;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --shopee-orange-soft: rgba(238, 77, 45, 0.2);
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            position: relative;
+            padding-bottom: 32px;
+        }
+
+        /* ================= HEADER MODERN ================= */
+        .shopee-header {
+            background: var(--orange-grad);
+            color: white;
+            padding: 12px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(238, 77, 45, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .header-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        
+        .shopee-header h1 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn-header-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.18);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s, background 0.2s;
+        }
+        .btn-header-icon:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.3); }
+
+        /* ================= CARD SECTION ================= */
+        .section-card {
+            background-color: var(--card-bg);
+            margin: 12px;
+            padding: 14px;
+            border-radius: 14px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .card-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            gap: 8px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            color: var(--text-main);
+            margin: 0;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .section-title i {
+            color: var(--shopee-orange);
+            font-size: 14px;
+        }
+
+        .badge-info {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 20px;
+            background: var(--shopee-orange-soft);
+            color: var(--shopee-orange);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-icon-soft {
+            background: var(--surface-muted);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.15s;
+        }
+        .btn-icon-soft i { color: var(--shopee-orange); }
+        .btn-icon-soft:active { transform: scale(0.95); }
+
+        /* ================= GENERATOR ALAMAT ================= */
+        .address-box-wrapper {
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        #resultArea {
+            width: 100%;
+            padding: 11px 12px 24px 12px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-main);
+            background-color: var(--surface-muted);
+            min-height: 78px;
+            resize: none;
+            line-height: 1.45;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        #resultArea:focus { border-color: var(--shopee-orange); }
+
+        .copy-hint-badge {
+            position: absolute;
+            right: 8px;
+            bottom: 6px;
+            font-size: 10px;
+            color: var(--text-muted);
+            background: var(--card-bg);
+            padding: 2px 7px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            pointer-events: none;
+            font-weight: 600;
+        }
+
+        /* ================= TOMBOL UTAMA ================= */
+        .btn-main-large {
+            width: 100%;
+            padding: 13px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            border: none;
+            color: white;
+            box-shadow: var(--shadow-md);
+            transition: transform 0.1s, opacity 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-main-large:active { transform: scale(0.98); }
+        .btn-main-large:disabled {
+            background: #94a3b8 !important;
+            cursor: not-allowed;
+            box-shadow: none !important;
+            transform: none !important;
+            opacity: 0.7;
+        }
+
+        .btn-generate { background: var(--orange-grad); font-size: 14px; }
+        .btn-global-random { background: var(--purple-grad); }
+        .btn-manage {
+            background: var(--surface-muted);
+            color: var(--text-main);
+            border: 1.5px solid var(--border-color);
+            box-shadow: none;
+        }
+
+        /* ================= TOOLBAR & PROGRESS AFFILIATE ================= */
+        .affiliate-toolbar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .progress-wrapper {
+            background: var(--surface-muted);
+            border: 1px solid var(--border-color);
+            padding: 8px 10px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .progress-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .progress-text {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background-color: var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #059669);
+            transition: width 0.3s ease;
+            width: 0%;
+            border-radius: 10px;
+        }
+
+        /* ================= GRID 3 KOLOM PRODUK AFFILIATE ================= */
+        .scroll-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            display: flex;
+            padding-bottom: 8px;
+            scroll-snap-type: x mandatory;
+            align-items: flex-start;
+            -webkit-overflow-scrolling: touch;
+        }
+        .scroll-wrapper::-webkit-scrollbar { height: 5px; }
+        .scroll-wrapper::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+
+        .note-list {
+            display: flex;
+            gap: 8px;
+            padding: 0;
+            margin: 0;
+            list-style-type: none;
+            width: 100%;
+        }
+
+        .product-column {
+            display: flex;
+            flex-direction: column;
+            flex: 0 0 calc(33.333% - 5.4px);
+            max-width: calc(33.333% - 5.4px);
+            background: var(--surface-muted);
+            border-radius: 12px;
+            padding: 8px 6px;
+            border: 1px solid var(--border-color);
+            scroll-snap-align: start;
+        }
+
+        .column-header {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1.5px solid var(--border-color);
+            gap: 6px;
+        }
+
+        .column-number {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-main);
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 0 2px;
+        }
+
+        .btn-open-column {
+            width: 100%;
+            background-color: var(--action-blue);
+            color: white;
+            border: none;
+            padding: 7px 4px;
+            border-radius: 7px;
+            font-size: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            box-shadow: 0 2px 5px rgba(59, 130, 246, 0.25);
+            transition: transform 0.1s;
+        }
+        .btn-open-column:active { transform: scale(0.96); }
+
+        /* Kartu Item Produk dengan Efek Klik / Sentuh Singkat yang Jelas */
+        .product-item {
+            position: relative;
+            width: 100%;
+            margin-bottom: 7px;
+        }
+
+        .btn-product-link {
+            width: 100%;
+            min-height: 68px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            color: #1e293b;
+            padding: 18px 22px 18px 6px;
+            border-radius: 9px;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 5px;
+            transition: transform 0.05s ease-out, filter 0.05s ease-out, background-color 0.05s ease-out;
+            text-align: center;
+            user-select: none;
+        }
+        
+        .btn-product-link:active:not(.flagged):not(.flagged-green),
+        .btn-product-link.touch-active:not(.flagged):not(.flagged-green) {
+            transform: scale(0.92) !important;
+            filter: brightness(0.85) !important;
+            box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.2) !important;
+            background-color: #cbd5e1 !important;
+        }
+
+        .btn-product-link.checked-item:not(.flagged):not(.flagged-green) {
+            border: 1.5px solid var(--success-green);
+        }
+        
+        .btn-product-link.flagged {
+            background-color: var(--border-color) !important;
+            color: var(--text-muted) !important;
+            filter: grayscale(100%);
+            opacity: 0.65;
+            cursor: not-allowed;
+            border: 1px dashed var(--text-muted);
+        }
+        
+        .btn-product-link.flagged-green { 
+            background-color: var(--success-soft) !important;
+            cursor: not-allowed;
+            border: 1.5px dashed var(--success-green) !important;
+        }
+
+        .product-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin: 0;
+            width: 100%;
+            color: #1e293b;
+            word-break: break-word;
+        }
+        [data-theme="dark"] .btn-product-link.flagged .product-title,
+        [data-theme="dark"] .btn-product-link.flagged-green .product-title {
+            color: var(--text-main);
+        }
+
+        .product-price {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--shopee-orange);
+            margin: 0;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 2px 6px;
+            border-radius: 4px;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .flagged-time-badge {
+            font-size: 9.5px;
+            margin-top: 2px;
+            border-top: 1px dashed rgba(0,0,0,0.15);
+            padding-top: 3px;
+            width: 100%;
+            text-align: center;
+            font-weight: 800;
+        }
+
+        /* Tombol X (Flagging) */
+        .btn-flag {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            background: rgba(255, 255, 255, 0.85);
+            color: var(--danger-red);
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            padding: 0;
+            z-index: 2;
+            transition: transform 0.05s;
+        }
+        .btn-flag:active { transform: scale(0.8); filter: brightness(0.8); }
+        .btn-flag.active {
+            background: var(--danger-red);
+            color: white;
+            border-color: var(--danger-red);
+        }
+        .btn-flag.pending {
+            background: var(--warning-orange);
+            color: white;
+            border-color: var(--warning-orange);
+            width: 22px;
+            height: 20px;
+            font-size: 10px;
+        }
+
+        /* Tombol Checkbox */
+        .btn-check {
+            position: absolute;
+            bottom: 3px;
+            right: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            border: 1.5px solid rgba(100, 116, 139, 0.45);
+            background: rgba(255, 255, 255, 0.9);
+            color: transparent;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            padding: 0;
+            z-index: 2;
+            transition: transform 0.05s;
+        }
+        .btn-check:active { transform: scale(0.8); filter: brightness(0.8); }
+        .btn-check.active {
+            background: var(--success-green);
+            color: white;
+            border-color: var(--success-green);
+        }
+        .btn-check.pending {
+            background: var(--warning-orange);
+            color: white;
+            border-color: var(--warning-orange);
+            width: 22px;
+            height: 20px;
+            font-size: 10px;
+        }
+
+        .btn-toggle-more {
+            width: 100%;
+            padding: 7px 4px;
+            border-radius: 7px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            margin-top: 2px;
+            border: 1px dashed var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-muted);
+            transition: 0.2s;
+        }
+
+        .loading, .error {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .error { color: var(--shopee-orange); }
+
+        /* ================= MODAL SYSTEM ================= */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1500;
+            padding: 12px;
+        }
+        .modal.hidden { display: none; }
+
+        .modal-content {
+            background: var(--card-bg);
+            color: var(--text-main);
+            padding: 16px;
+            border-radius: 16px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 480px;
+            max-height: 88vh;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid var(--border-color);
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--shopee-orange);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-close-modal {
+            background: var(--surface-muted);
+            border: 1px solid var(--border-color);
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .input-modern {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--surface-muted);
+            color: var(--text-main);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-modern:focus { border-color: var(--shopee-orange); }
+
+        /* Quick Filter Wilayah */
+        .quick-filter-bar {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-chip {
+            flex: 1;
+            padding: 6px 8px;
+            border-radius: 7px;
+            border: 1px solid var(--border-color);
+            background: var(--surface-muted);
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+        }
+        .btn-chip:active { background: var(--shopee-orange-soft); color: var(--shopee-orange); }
+
+        /* ================= EDITOR VISUAL (1 SWIPE = 1 TOKO) ================= */
+        .editor-btn {
+            background: var(--surface-muted);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .editor-btn:active:not(:disabled) { transform: scale(0.93); }
+
+        #editorBody {
+            display: flex;
+            overflow-x: hidden;
+            overflow-y: hidden;
+            scroll-snap-type: x mandatory;
+            gap: 12px;
+            flex: 1;
+            padding-bottom: 6px;
+            position: relative;
+            touch-action: pan-y;
+        }
+        #editorBody::-webkit-scrollbar { height: 6px; }
+        #editorBody::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+
+        .editor-store-card { 
+            background: var(--surface-muted);
+            border: 1px solid var(--border-color);
+            border-radius: 12px; 
+            padding: 12px;
+            flex: 0 0 100%; 
+            width: 100%;
+            scroll-snap-align: center;
+            scroll-snap-stop: always;
+            max-height: 100%;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ================= TOGGLE SWITCH ================= */
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px; }
+        .slider-knob { position: absolute; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+        .switch input:checked + .slider { background-color: var(--success-green); }
+        .switch input:checked + .slider .slider-knob { transform: translateX(18px); }
+
+        /* ================= TOAST NOTIFICATION ================= */
+        #toast {
+            visibility: hidden;
+            min-width: 200px;
+            max-width: 90%;
+            background-color: rgba(15, 23, 42, 0.92);
+            color: #fff;
+            text-align: center;
+            border-radius: 30px;
+            padding: 11px 18px;
+            position: fixed;
+            z-index: 2000;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12.5px;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.25s, bottom 0.25s;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+        }
+        #toast.show { visibility: visible; opacity: 1; bottom: 30px; }
+
+        /* Scrollbar Modal */
+        #databaseListContainer::-webkit-scrollbar,
+        #provinceTogglesContainer::-webkit-scrollbar { width: 5px; }
+        #databaseListContainer::-webkit-scrollbar-thumb,
+        #provinceTogglesContainer::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <div id="toast">Berhasil</div>
+
+    <div class="app-container">
+        <!-- HEADER TERPADU -->
+        <header class="shopee-header">
+            <div class="header-brand">
+                <div class="header-logo">
+                    <i class="fas fa-shopping-bag"></i>
+                </div>
+                <h1 id="appTitleHeader">Affiliate</h1>
+            </div>
+            <div class="header-actions">
+                <button class="btn-header-icon" onclick="toggleTheme()" id="btnThemeToggle" title="Ubah Tema Terang/Gelap">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="btn-header-icon" onclick="openAdminFeatureModal()" title="Panel Admin Database">
+                    <i class="fas fa-user-shield"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- SECTION 1: GENERATOR IDENTITAS & ALAMAT -->
+        <section class="section-card">
+            <div class="card-header-row">
+                <h2 class="section-title">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>Generator Identitas & Alamat</span>
+                </h2>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <span class="badge-info" id="activeProvCountBadge">Memuat...</span>
+                    <button class="btn-icon-soft" onclick="openAddressSettingsModal()" title="Pengaturan Wilayah">
+                        <i class="fas fa-sliders-h"></i> Wilayah
+                    </button>
+                </div>
+            </div>
+            
+            <div class="address-box-wrapper">
+                <textarea id="resultArea" readonly placeholder="Tunggu, mengunduh database nama & filter wilayah dari Firebase..." title="Ketuk untuk menyalin ulang alamat"></textarea>
+                <span class="copy-hint-badge"><i class="far fa-copy"></i> Ketuk kotak untuk salin ulang</span>
+            </div>
+
+            <button class="btn-main-large btn-generate" id="btnGenerate" disabled>⏳ Memuat Database...</button>
+        </section>
+
+        <!-- SECTION 2: DAFTAR PRODUK AFFILIATE -->
+        <section class="section-card">
+            <div class="card-header-row">
+                <h2 class="section-title">
+                    <i class="fas fa-store"></i>
+                    <span>Daftar Produk Affiliate</span>
+                </h2>
+            </div>
+
+            <div class="progress-wrapper">
+                <div class="progress-meta">
+                    <span class="progress-label">Status Ketersediaan Link</span>
+                    <div class="progress-text" id="progressText">Menyinkronkan...</div>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+            </div>
+            
+            <div class="affiliate-toolbar">
+                <button class="btn-main-large btn-global-random" id="btnRandomProduct" style="flex: 2;" disabled>
+                    📋 Acak Global
+                </button>
+                <button class="btn-main-large btn-manage" style="flex: 1;" onclick="openEditorModal()">
+                    ⚙️ Kelola
+                </button>
+            </div>
+
+            <div id="status" class="loading">Memuat produk dari Firebase...</div>
+            
+            <div class="scroll-wrapper">
+                <ul class="note-list" id="productList"></ul>
+            </div>
+        </section>
+    </div>
+
+    <!-- MODAL PANEL ADMIN DATABASE -->
+    <div id="adminFeatureModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-shield"></i> Panel Admin Database</h3>
+                <button class="btn-close-modal" onclick="closeAdminFeatureModal()">✖</button>
+            </div>
+            
+            <div id="adminLoginForm">
+                <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">Masukkan sandi admin untuk beralih atau mengelola database:</div>
+                <input type="password" id="adminPasswordInput" class="input-modern" placeholder="Masukkan Sandi..." style="margin-bottom: 12px;">
+                <button class="btn-main-large btn-generate" style="padding: 12px;" onclick="verifyAdminPassword()">MASUK ADMIN</button>
+            </div>
+
+            <div id="adminPanelContent" style="display: none;">
+                <div style="font-size: 12px; color: var(--success-green); font-weight: 700; margin-bottom: 10px;">✅ Akses Admin Aktif</div>
+                
+                <!-- BUAT / HUBUNGKAN DATABASE BARU -->
+                <div style="margin-bottom: 14px; background: var(--surface-muted); padding: 12px; border-radius: 10px; border: 1px solid var(--border-color);">
+                    <label style="font-size: 12px; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 8px;">Tambah / Hubungkan Database:</label>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <input type="text" id="newDbNameInput" class="input-modern" placeholder="Nama Database (Cth: Cadangan)...">
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="newDbIdInput" class="input-modern" placeholder="ID (Opsional, Cth: products_db_2)..." style="flex: 1;">
+                            <button style="background: var(--success-green); color: white; border: none; padding: 0 16px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 800;" onclick="addDatabase()">SIMPAN</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIST DATABASE -->
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 6px;">Pilih / Kelola Database:</label>
+                <div id="databaseListContainer" style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PENGATURAN WILAYAH (ALAMAT) -->
+    <div id="addressSettingsModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-map-marked-alt"></i> Pengaturan Wilayah</h3>
+                <button class="btn-close-modal" onclick="closeAddressSettingsModal()">✖</button>
+            </div>
+            
+            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px; font-weight: 600;">
+                Pilih provinsi yang diizinkan saat membuat alamat (Tersinkronisasi 15 HP):
+            </div>
+
+            <div class="quick-filter-bar">
+                <button type="button" class="btn-chip" onclick="quickSelectProvinces('all')">✅ Pilih Semua</button>
+                <button type="button" class="btn-chip" onclick="quickSelectProvinces('jawa')">🏝️ Hanya Pulau Jawa</button>
+                <button type="button" class="btn-chip" onclick="quickSelectProvinces('none')">🔄 Reset Pilihan</button>
+            </div>
+            
+            <div id="provinceTogglesContainer" style="overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; padding-right: 4px;">
+            </div>
+
+            <div style="flex-shrink: 0;">
+                <button id="btnSaveAddressSettings" class="btn-main-large btn-generate" style="padding: 12px;" onclick="saveAddressSettings()">💾 SIMPAN PENGATURAN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KELOLA DATABASE PRODUK -->
+    <div id="editorModal" class="modal hidden">
+        <div class="modal-content" style="height: 86vh;">
+            <div class="modal-header">
+                <h3><i class="fas fa-boxes"></i> Kelola Database Produk</h3>
+                <button class="btn-close-modal" onclick="closeEditorModal()">✖</button>
+            </div>
+            
+            <!-- Area Geser Samping (Terkunci 1 Swipe = 1 Toko) -->
+            <div id="editorBody"></div>
+
+            <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                    <button type="button" class="editor-btn" onclick="stepEditorStore(-1)" style="padding: 6px 12px;"><i class="fas fa-chevron-left"></i> Sebelumnya</button>
+                    <div id="editorStoreIndicator" style="text-align: center; font-size: 11px; color: var(--text-muted); font-weight: 700;">
+                        Geser 1x untuk 1 toko
+                    </div>
+                    <button type="button" class="editor-btn" onclick="stepEditorStore(1)" style="padding: 6px 12px;">Berikutnya <i class="fas fa-chevron-right"></i></button>
+                </div>
+                <button class="btn-main-large btn-generate" style="padding: 12px;" onclick="saveEditorData()">💾 SIMPAN & SINKRONKAN KE 15 HP</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= TEMA GELAP / TERANG =================
+        function initTheme() {
+            const savedTheme = localStorage.getItem('shopee_affiliate_theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        }
+
+        window.toggleTheme = function() {
+            const current = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('shopee_affiliate_theme', next);
+            updateThemeIcon(next);
+        };
+
+        function updateThemeIcon(theme) {
+            const btn = document.getElementById('btnThemeToggle');
+            if (btn) {
+                btn.innerHTML = theme === 'dark' ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+            }
+        }
+        initTheme();
+
+        // ================= FUNGSI BERSAMA =================
+        function tampilkanToast(pesan) {
+            const toast = document.getElementById("toast");
+            toast.innerText = pesan; toast.className = "show";
+            setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 2000);
+        }
+
+        function salinKeClipboard(teks) {
+            if (!teks) return false;
+            let berhasil = false;
+
+            try {
+                const tempTextArea = document.createElement("textarea");
+                tempTextArea.value = teks;
+                tempTextArea.setAttribute("readonly", "");
+                tempTextArea.style.position = "fixed";
+                tempTextArea.style.top = "-9999px";
+                tempTextArea.style.left = "-9999px";
+                tempTextArea.style.opacity = "0";
+                document.body.appendChild(tempTextArea);
+                tempTextArea.focus();
+                tempTextArea.select();
+                tempTextArea.setSelectionRange(0, teks.length);
+                berhasil = document.execCommand('copy');
+                document.body.removeChild(tempTextArea);
+                window.getSelection().removeAllRanges();
+            } catch (err) {
+                berhasil = false;
+            }
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(teks).catch(() => {});
+                berhasil = true;
+            }
+
+            return berhasil;
+        }
+
+        function salinTeksAkurat(teks) {
+            if (!teks) return false;
+            let berhasil = false;
+
+            try {
+                const tempArea = document.createElement("textarea");
+                tempArea.value = teks;
+                tempArea.setAttribute("readonly", "");
+                tempArea.style.position = "fixed";
+                tempArea.style.top = "0";
+                tempArea.style.left = "0";
+                tempArea.style.width = "2px";
+                tempArea.style.height = "2px";
+                tempArea.style.padding = "0";
+                tempArea.style.border = "none";
+                tempArea.style.outline = "none";
+                tempArea.style.background = "transparent";
+                tempArea.style.color = "transparent";
+                document.body.appendChild(tempArea);
+                tempArea.focus();
+                tempArea.select();
+                tempArea.setSelectionRange(0, teks.length);
+                berhasil = document.execCommand('copy');
+                document.body.removeChild(tempArea);
+                window.getSelection().removeAllRanges();
+            } catch (err) {
+                berhasil = false;
+            }
+
+            if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(teks).then(() => {}).catch(() => {});
+                berhasil = true;
+            }
+
+            return berhasil;
+        }
+
+        // ================= INISIALISASI FIREBASE =================
+        const firebaseConfig = { 
+            apiKey: "AIzaSyD8oux4DDAE8xB5EaQpnlhosUkK3HVlWL0", 
+            authDomain: "catatanku-app-ce60b.firebaseapp.com", 
+            databaseURL: "https://catatanku-app-ce60b-default-rtdb.asia-southeast1.firebasedatabase.app", 
+            projectId: "catatanku-app-ce60b", 
+            storageBucket: "catatanku-app-ce60b.firebasestorage.app", 
+            messagingSenderId: "291744292263", 
+            appId: "1:291744292263:web:ab8d32ba52bc19cbffea82" 
+        };
+        if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+        const db = firebase.database();
+
+        // ================= LOGIKA DATABASE LIST & PANEL ADMIN =================
+        let activeProductsNode = localStorage.getItem('shopee_custom_product_node') || 'products_db';
+        let activeProductsName = localStorage.getItem('shopee_custom_product_name') || 'Default Utama';
+        let databaseList = [];
+        const dbListRef = db.ref('shopee_affiliate/database_list');
+
+        document.getElementById('appTitleHeader').innerText = `Affiliate (${activeProductsName})`;
+
+        dbListRef.on('value', snap => {
+            if(snap.exists()){
+                databaseList = snap.val();
+            } else {
+                databaseList = [{id: 'products_db', name: 'Default Utama'}];
+                dbListRef.set(databaseList);
+            }
+            
+            let currentDb = databaseList.find(dbItem => dbItem.id === activeProductsNode);
+            if(currentDb) {
+                activeProductsName = currentDb.name;
+                localStorage.setItem('shopee_custom_product_name', activeProductsName);
+                document.getElementById('appTitleHeader').innerText = `Affiliate (${activeProductsName})`;
+            }
+
+            if(!document.getElementById('adminFeatureModal').classList.contains('hidden')){
+                renderDatabaseList();
+            }
+        });
+
+        window.openAdminFeatureModal = function() {
+            document.getElementById('adminFeatureModal').classList.remove('hidden');
+            document.getElementById('adminPasswordInput').value = '';
+            document.getElementById('adminLoginForm').style.display = 'block';
+            document.getElementById('adminPanelContent').style.display = 'none';
+        }
+
+        window.closeAdminFeatureModal = function() {
+            document.getElementById('adminFeatureModal').classList.add('hidden');
+        }
+
+        window.verifyAdminPassword = function() {
+            const pass = document.getElementById('adminPasswordInput').value;
+            if (pass === "Aku123..") {
+                document.getElementById('adminLoginForm').style.display = 'none';
+                document.getElementById('adminPanelContent').style.display = 'block';
+                renderDatabaseList();
+                tampilkanToast("✅ Sandi Admin Benar!");
+            } else {
+                tampilkanToast("❌ Sandi Salah!");
+            }
+        }
+
+        window.renderDatabaseList = function() {
+            const container = document.getElementById('databaseListContainer');
+            if(!container) return;
+            container.innerHTML = '';
+            
+            databaseList.forEach((dbItem, index) => {
+                const isActive = (dbItem.id === activeProductsNode);
+                const div = document.createElement('div');
+                div.style.cssText = `display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; border: 1.5px solid ${isActive ? 'var(--shopee-orange)' : 'var(--border-color)'}; background: ${isActive ? 'var(--shopee-orange-soft)' : 'var(--surface-muted)'}; transition: 0.2s;`;
+                
+                div.innerHTML = `
+                    <div style="flex: 1; cursor: pointer;" onclick="switchDatabase('${dbItem.id}', '${dbItem.name}')">
+                        <div style="font-weight: 800; font-size: 13px; color: ${isActive ? 'var(--shopee-orange)' : 'var(--text-main)'};">${dbItem.name} ${isActive ? '<i class="fas fa-check-circle" style="margin-left: 5px;"></i>' : ''}</div>
+                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">ID: ${dbItem.id}</div>
+                    </div>
+                    <div style="display: flex; gap: 6px; margin-left: 10px;">
+                        <button class="editor-btn" onclick="editDatabase(${index})" title="Edit Nama Database"><i class="fas fa-pencil-alt"></i></button>
+                        ${dbItem.id !== 'products_db' ? `<button class="editor-btn" onclick="confirmDeleteDatabase(${index})" title="Hapus Database" style="color: var(--danger-red);"><i class="fas fa-trash"></i></button>` : ''}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        window.addDatabase = function() {
+            const name = document.getElementById('newDbNameInput').value.trim();
+            const customId = document.getElementById('newDbIdInput').value.trim();
+            
+            if(!name) return tampilkanToast("⚠️ Nama tidak boleh kosong!");
+            
+            const newId = customId ? customId : 'products_db_' + Date.now();
+            
+            if(databaseList.some(db => db.id === newId)) {
+                return tampilkanToast("⚠️ ID Database sudah ada di list!");
+            }
+
+            databaseList.push({id: newId, name: name});
+            dbListRef.set(databaseList);
+            
+            document.getElementById('newDbNameInput').value = '';
+            document.getElementById('newDbIdInput').value = '';
+            tampilkanToast("✅ Database berhasil ditambahkan/dihubungkan!");
+        }
+
+        window.switchDatabase = function(id, name) {
+            if(activeProductsNode === id) return;
+            
+            activeProductsNode = id;
+            activeProductsName = name;
+            localStorage.setItem('shopee_custom_product_node', id);
+            localStorage.setItem('shopee_custom_product_name', name);
+            
+            document.getElementById('appTitleHeader').innerText = `Affiliate (${name})`;
+            renderDatabaseList();
+            tampilkanToast(`✅ Beralih ke: ${name}`);
+            
+            initProductsSync();
+        }
+
+        window.editDatabase = function(index) {
+            const newName = prompt("Ubah nama untuk database ini:", databaseList[index].name);
+            if(newName && newName.trim() !== "") {
+                databaseList[index].name = newName.trim();
+                dbListRef.set(databaseList);
+                tampilkanToast("✅ Nama berhasil diubah!");
+            }
+        }
+
+        window.confirmDeleteDatabase = function(index) {
+            const dbItem = databaseList[index];
+            if (dbItem.id === 'products_db') {
+                return tampilkanToast("⚠️ Database Utama tidak boleh dihapus!");
+            }
+            
+            const pass = prompt(`⚠️ PERHATIAN!\n\nMasukkan sandi admin untuk MENGHAPUS database "${dbItem.name}" beserta daftar list produknya:`);
+            
+            if (pass === "Aku123..") {
+                const dbId = dbItem.id;
+                
+                db.ref(`shopee_affiliate/${dbId}`).remove();
+
+                if (activeProductsNode === dbId) {
+                    switchDatabase('products_db', databaseList[0].name);
+                }
+
+                databaseList.splice(index, 1);
+                dbListRef.set(databaseList);
+                tampilkanToast("✅ Database berhasil dihapus permanen!");
+            } else if (pass !== null) {
+                tampilkanToast("❌ Sandi admin salah atau dibatalkan!");
+            }
+        }
+
+        // ================= LOGIKA PENGATURAN WILAYAH & GENERATOR ALAMAT =================
+        const ALL_PROVINCES_LIST = [
+            "ACEH", "SUMATERA UTARA", "SUMATERA BARAT", "RIAU", "JAMBI", "SUMATERA SELATAN", "BENGKULU", "LAMPUNG", "KEPULAUAN BANGKA BELITUNG", "KEPULAUAN RIAU",
+            "JAKARTA", "JAWA BARAT", "JAWA TENGAH", "YOGYAKARTA", "JAWA TIMUR", "BANTEN",
+            "BALI", "NUSA TENGGARA BARAT", "NUSA TENGGARA TIMUR",
+            "KALIMANTAN BARAT", "KALIMANTAN TENGAH", "KALIMANTAN SELATAN", "KALIMANTAN TIMUR", "KALIMANTAN UTARA",
+            "SULAWESI UTARA", "SULAWESI TENGAH", "SULAWESI SELATAN", "SULAWESI TENGGARA", "GORONTALO", "SULAWESI BARAT",
+            "MALUKU", "MALUKU UTARA", "PAPUA", "PAPUA BARAT", "PAPUA SELATAN", "PAPUA TENGAH", "PAPUA PEGUNUNGAN", "PAPUA BARAT DAYA"
+        ];
+        
+        const DEFAULT_PROVINCES = ["BANTEN", "JAKARTA", "JAWA BARAT", "JAWA TENGAH", "YOGYAKARTA", "JAWA TIMUR"];
+        const BASE_API_URL = 'https://ibnux.github.io/data-indonesia';
+
+        const btnGenerate = document.getElementById("btnGenerate");
+        const resultArea = document.getElementById("resultArea");
+        const activeProvCountBadge = document.getElementById("activeProvCountBadge");
+
+        let activeProvinces = [...DEFAULT_PROVINCES];
+        let isProvincesLoadedFromFirebase = false;
+        let dbNames = null;
+        let lastGeneratedProvince = null;
+
+        let cachedAllProvinces = null;
+        const cachedKabupatenMap = {};
+        const cachedKecamatanMap = {};
+        let preparedWilayahQueue = [];
+        let isPreloadingWilayah = false;
+        let wilayahConfigVersion = 0;
+
+        function normalizeProvinceName(name) {
+            if (!name) return "";
+            let n = String(name).toUpperCase().trim();
+            n = n.replace(/^(PROVINSI|DAERAH ISTIMEWA|DKI|DI|NANGGROE)\s+/i, '').trim();
+            if (n === 'JAKARTA' || n === 'DKI JAKARTA') return 'JAKARTA';
+            if (n === 'YOGYAKARTA' || n === 'DI YOGYAKARTA' || n === 'JOGJA') return 'YOGYAKARTA';
+            if (n === 'BANGKA BELITUNG' || n === 'KEPULAUAN BANGKA BELITUNG' || n === 'KEP. BANGKA BELITUNG') return 'KEPULAUAN BANGKA BELITUNG';
+            if (n === 'KEPULAUAN RIAU' || n === 'KEP. RIAU' || n === 'KEPRI') return 'KEPULAUAN RIAU';
+            if (n === 'ACEH' || n === 'ACEH DARUSSALAM' || n === 'NANGGROE ACEH DARUSSALAM') return 'ACEH';
+            return n;
+        }
+
+        function isProvinceAllowed(provName, allowedList = activeProvinces) {
+            const normProv = normalizeProvinceName(provName);
+            if (!normProv || !Array.isArray(allowedList) || allowedList.length === 0) return false;
+            return allowedList.some(target => normalizeProvinceName(target) === normProv);
+        }
+
+        function ekstrakProvinsiDariAlamat(alamatStr) {
+            if (!alamatStr) return "";
+            const parts = String(alamatStr).split(',');
+            const lastPart = parts[parts.length - 1] || "";
+            return normalizeProvinceName(lastPart);
+        }
+
+        function updateActiveProvBadge() {
+            if (activeProvCountBadge) {
+                activeProvCountBadge.innerText = `${activeProvinces.length} Provinsi`;
+            }
+        }
+
+        function updateGenerateButtonState() {
+            if (!dbNames || !isProvincesLoadedFromFirebase) {
+                btnGenerate.disabled = true;
+                btnGenerate.innerText = "⏳ Memuat Database...";
+                return;
+            }
+            if (preparedWilayahQueue.length === 0 && isPreloadingWilayah) {
+                btnGenerate.disabled = true;
+                btnGenerate.innerText = "⏳ Menyiapkan Wilayah Aktif...";
+                return;
+            }
+            btnGenerate.disabled = false;
+            btnGenerate.innerText = "🎲 Buat & Salin Data Otomatis";
+            if (!resultArea.value) {
+                resultArea.placeholder = "Klik tombol di bawah untuk membuat data acak...";
+            }
+        }
+
+        const activeProvincesRef = db.ref('shopee_affiliate/active_provinces');
+
+        activeProvincesRef.on('value', snap => {
+            if (snap.exists()) {
+                let rawVal = snap.val();
+                let parsed = Array.isArray(rawVal) ? rawVal : (rawVal && typeof rawVal === 'object' ? Object.values(rawVal) : []);
+                parsed = parsed.map(p => normalizeProvinceName(p)).filter(p => ALL_PROVINCES_LIST.includes(p));
+                activeProvinces = parsed.length > 0 ? parsed : [...DEFAULT_PROVINCES];
+            } else {
+                activeProvinces = [...DEFAULT_PROVINCES];
+            }
+
+            isProvincesLoadedFromFirebase = true;
+            updateActiveProvBadge();
+
+            wilayahConfigVersion++;
+            preparedWilayahQueue = preparedWilayahQueue.filter(item => isProvinceAllowed(item.provRaw, activeProvinces));
+
+            if (lastGeneratedProvince && !isProvinceAllowed(lastGeneratedProvince, activeProvinces)) {
+                resultArea.value = "";
+                lastGeneratedProvince = null;
+                resultArea.placeholder = "Filter wilayah diperbarui. Klik tombol untuk membuat alamat baru...";
+            }
+
+            if (!document.getElementById('addressSettingsModal').classList.contains('hidden')) {
+                ALL_PROVINCES_LIST.forEach(prov => {
+                    const cb = document.getElementById(`toggle_prov_${prov.replace(/\s/g, '_')}`);
+                    if (cb) cb.checked = isProvinceAllowed(prov, activeProvinces);
+                });
+            }
+
+            preloadWilayahQueue();
+        });
+
+        window.openAddressSettingsModal = function() {
+            document.getElementById('addressSettingsModal').classList.remove('hidden');
+            const container = document.getElementById('provinceTogglesContainer');
+            container.innerHTML = '';
+            
+            ALL_PROVINCES_LIST.forEach(prov => {
+                const isChecked = isProvinceAllowed(prov, activeProvinces);
+                const div = document.createElement('div');
+                div.style.cssText = 'display: flex; align-items: center; justify-content: space-between; background: var(--surface-muted); padding: 9px 12px; border-radius: 9px; border: 1.5px solid var(--border-color);';
+                div.innerHTML = `
+                    <span style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">${prov}</span>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle_prov_${prov.replace(/\s/g, '_')}" ${isChecked ? 'checked' : ''}>
+                        <span class="slider"><span class="slider-knob"></span></span>
+                    </label>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        window.quickSelectProvinces = function(mode) {
+            ALL_PROVINCES_LIST.forEach(prov => {
+                const cb = document.getElementById(`toggle_prov_${prov.replace(/\s/g, '_')}`);
+                if (!cb) return;
+                if (mode === 'all') cb.checked = true;
+                else if (mode === 'none') cb.checked = false;
+                else if (mode === 'jawa') cb.checked = DEFAULT_PROVINCES.includes(prov);
+            });
+        }
+
+        window.closeAddressSettingsModal = function() {
+            document.getElementById('addressSettingsModal').classList.add('hidden');
+        }
+
+        window.saveAddressSettings = function() {
+            let newActive = [];
+            ALL_PROVINCES_LIST.forEach(prov => {
+                const cb = document.getElementById(`toggle_prov_${prov.replace(/\s/g, '_')}`);
+                if (cb && cb.checked) {
+                    newActive.push(normalizeProvinceName(prov));
+                }
+            });
+            
+            if (newActive.length === 0) {
+                tampilkanToast("⚠️ Minimal sisakan 1 provinsi aktif!");
+                return;
+            }
+            
+            const btnSave = document.getElementById("btnSaveAddressSettings");
+            const originalText = btnSave.innerText;
+            btnSave.innerText = "⏳ Menyimpan...";
+            btnSave.disabled = true;
+
+            activeProvinces = [...newActive];
+            updateActiveProvBadge();
+            wilayahConfigVersion++;
+            preparedWilayahQueue = [];
+
+            if (lastGeneratedProvince && !isProvinceAllowed(lastGeneratedProvince, activeProvinces)) {
+                resultArea.value = "";
+                lastGeneratedProvince = null;
+                resultArea.placeholder = "Filter wilayah diperbarui. Klik tombol untuk membuat alamat baru...";
+            }
+            preloadWilayahQueue();
+            
+            activeProvincesRef.set(newActive).then(() => {
+                closeAddressSettingsModal();
+                tampilkanToast("✅ Tersinkronisasi ke 15 HP!");
+            }).catch(e => {
+                tampilkanToast("❌ Gagal menyimpan ke server.");
+            }).finally(() => {
+                btnSave.innerText = originalText;
+                btnSave.disabled = false;
+            });
+        }
+
+        db.ref('shopee_affiliate/address_db').on('value', snap => {
+            if (snap.exists()) {
+                dbNames = snap.val();
+                preloadWilayahQueue();
+            } else {
+                dbNames = null;
+                btnGenerate.disabled = true;
+                btnGenerate.innerText = "⚠️ Database Kosong";
+                resultArea.placeholder = "Data alamat belum dimasukkan ke Firebase.";
+            }
+        });
+
+        function getRandomItem(array) {
+            if (!array || array.length === 0) return "";
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+        function toTitleCase(str) {
+            return String(str).replace(/\w\S*/g, function(txt) {
+                return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+            });
+        }
+
+        function generateName() {
+            let poolFirst, poolLast;
+            if (Math.random() < 0.5) { 
+                poolFirst = dbNames.maleFirst || ["Budi"]; poolLast = dbNames.maleLast || ["Santoso"]; 
+            } else { 
+                poolFirst = dbNames.femaleFirst || ["Siti"]; poolLast = dbNames.femaleLast || ["Aminah"]; 
+            }
+            let firstName = getRandomItem(poolFirst);
+            let lastName = getRandomItem(poolLast);
+            let guard = 0;
+            while (firstName === lastName && poolLast.length > 1 && guard < 10) {
+                lastName = getRandomItem(poolLast);
+                guard++;
+            }
+            return `${firstName} ${lastName}`;
+        }
+
+        async function fetchSingleValidWilayah(expectedVersion) {
+            if (!cachedAllProvinces) {
+                const resProv = await fetch(`${BASE_API_URL}/provinsi.json`);
+                if (!resProv.ok) throw new Error("Gagal mengambil daftar provinsi");
+                cachedAllProvinces = await resProv.json();
+            }
+
+            const allowedSnapshot = [...activeProvinces];
+            const validProvincesPool = cachedAllProvinces.filter(p => isProvinceAllowed(p.nama, allowedSnapshot));
+
+            if (validProvincesPool.length === 0) {
+                throw new Error("Tidak ada provinsi aktif yang cocok dengan database wilayah.");
+            }
+
+            const randomProv = getRandomItem(validProvincesPool);
+            const normProv = normalizeProvinceName(randomProv.nama);
+
+            if (!isProvinceAllowed(normProv, activeProvinces)) {
+                return null;
+            }
+
+            if (!cachedKabupatenMap[randomProv.id]) {
+                const resKota = await fetch(`${BASE_API_URL}/kabupaten/${randomProv.id}.json`);
+                if (!resKota.ok) throw new Error("Gagal mengambil daftar kota/kabupaten");
+                cachedKabupatenMap[randomProv.id] = await resKota.json();
+            }
+            const listKota = cachedKabupatenMap[randomProv.id];
+            const randomKota = getRandomItem(listKota);
+
+            if (!cachedKecamatanMap[randomKota.id]) {
+                const resKec = await fetch(`${BASE_API_URL}/kecamatan/${randomKota.id}.json`);
+                if (!resKec.ok) throw new Error("Gagal mengambil daftar kecamatan");
+                cachedKecamatanMap[randomKota.id] = await resKec.json();
+            }
+            const listKec = cachedKecamatanMap[randomKota.id];
+            const randomKec = getRandomItem(listKec);
+
+            if (expectedVersion !== undefined && expectedVersion !== wilayahConfigVersion) {
+                return null;
+            }
+            if (!isProvinceAllowed(normProv, activeProvinces)) {
+                return null;
+            }
+
+            let kotaBersih = randomKota.nama.replace(/^(KAB\.|KOTA|KABUPATEN)\s+/i, '');
+
+            return {
+                provRaw: normProv,
+                provFinal: toTitleCase(normProv),
+                kotaFinal: toTitleCase(kotaBersih),
+                kecFinal: toTitleCase(randomKec.nama)
+            };
+        }
+
+        async function preloadWilayahQueue() {
+            if (!isProvincesLoadedFromFirebase || !dbNames) return;
+            if (isPreloadingWilayah) return;
+            isPreloadingWilayah = true;
+            updateGenerateButtonState();
+
+            try {
+                while (preparedWilayahQueue.length < 5) {
+                    const ver = wilayahConfigVersion;
+                    const item = await fetchSingleValidWilayah(ver);
+                    if (item && ver === wilayahConfigVersion && isProvinceAllowed(item.provRaw, activeProvinces)) {
+                        preparedWilayahQueue.push(item);
+                        updateGenerateButtonState();
+                    } else if (ver !== wilayahConfigVersion) {
+                        break;
+                    }
+                }
+            } catch (err) {
+                // Dicoba kembali saat klik tombol
+            } finally {
+                isPreloadingWilayah = false;
+                updateGenerateButtonState();
+            }
+        }
+
+        function ambilWilayahSiapPakai() {
+            while (preparedWilayahQueue.length > 0) {
+                const item = preparedWilayahQueue.shift();
+                if (item && isProvinceAllowed(item.provRaw, activeProvinces)) {
+                    return item;
+                }
+            }
+            return null;
+        }
+
+        function rakitStringAlamat(wilayah) {
+            const namaLengkap = generateName();
+            const namaJalan = getRandomItem(dbNames.daftarJalan || ["Jl. Sudirman"]);
+            let nomorRumah = Math.floor(Math.random() * 100) + 1;
+            if (Math.random() > 0.7) nomorRumah += ["A", "B", "C"][Math.floor(Math.random() * 3)];
+            let namaGang = Math.random() > 0.5 ? `, ${getRandomItem(dbNames.daftarGang || ["Gg. 1"])}` : "";
+            const patokan = getRandomItem(dbNames.daftarPatokan || ["Depan SPBU"]);
+
+            return `${namaLengkap}, ${namaJalan} No. ${nomorRumah}${namaGang}, ${patokan}, ${wilayah.kecFinal}, ${wilayah.kotaFinal}, ${wilayah.provFinal}`;
+        }
+
+        // Metode post-validation: biarkan hasil keluar dulu apa adanya, cek provinsi dari hasil akhir,
+        // dan otomatis generate ulang jika provinsi tidak aktif hingga lolos sebelum menyalin ke clipboard.
+        async function generateCompleteData() {
+            if (!dbNames || !isProvincesLoadedFromFirebase) {
+                return tampilkanToast("Menunggu sinkronisasi data Firebase...");
+            }
+
+            try {
+                btnGenerate.disabled = true;
+                btnGenerate.innerText = "⏳ Memproses...";
+
+                let stringFinal = "";
+                let provTerdeteksi = "";
+                let percobaan = 0;
+                const maxPercobaan = 15;
+
+                while (percobaan < maxPercobaan) {
+                    percobaan++;
+                    let wilayah = ambilWilayahSiapPakai();
+                    if (!wilayah) {
+                        wilayah = await fetchSingleValidWilayah(wilayahConfigVersion);
+                    }
+                    if (!wilayah) continue;
+
+                    // Tampilkan hasil keluar terlebih dahulu apa adanya
+                    stringFinal = rakitStringAlamat(wilayah);
+                    resultArea.value = stringFinal;
+
+                    // Validasi post-output: periksa provinsi langsung dari teks hasil yang keluar
+                    provTerdeteksi = ekstrakProvinsiDariAlamat(stringFinal);
+
+                    if (provTerdeteksi && isProvinceAllowed(provTerdeteksi, activeProvinces)) {
+                        break; // Lolos validasi provinsi aktif
+                    }
+
+                    // Jika provinsi yang keluar termasuk yang dinonaktifkan, bersihkan antrean usang dan ulangi otomatis
+                    preparedWilayahQueue = [];
+                    btnGenerate.innerText = "🔄 Mencocokkan Provinsi Aktif...";
+                }
+
+                if (!stringFinal || !isProvinceAllowed(provTerdeteksi, activeProvinces)) {
+                    throw new Error("Gagal mendapatkan wilayah yang sesuai filter provinsi aktif.");
+                }
+
+                lastGeneratedProvince = provTerdeteksi;
+                resultArea.value = stringFinal;
+
+                // Proses salin pada clipboard baru bekerja setelah hasil akhir sesuai provinsi aktif
+                salinTeksAkurat(stringFinal);
+                tampilkanToast(`✅ Disalin (${toTitleCase(provTerdeteksi)})!`);
+                preloadWilayahQueue();
+            } catch (error) {
+                resultArea.value = "Gagal mengambil data wilayah sesuai filter provinsi aktif. Coba lagi.";
+                lastGeneratedProvince = null;
+                tampilkanToast("❌ Gagal memproses data");
+            } finally {
+                updateGenerateButtonState();
+            }
+        }
+
+        btnGenerate.addEventListener("click", generateCompleteData);
+
+        resultArea.addEventListener("click", () => {
+            if (resultArea.value && !resultArea.value.startsWith("Gagal mengambil")) {
+                const provSaatIni = ekstrakProvinsiDariAlamat(resultArea.value);
+                if (!isProvinceAllowed(provSaatIni, activeProvinces)) {
+                    tampilkanToast("⚠️ Provinsi pada layar sudah dinonaktifkan, membuat ulang...");
+                    generateCompleteData();
+                    return;
+                }
+                salinTeksAkurat(resultArea.value);
+                tampilkanToast("✅ Alamat di layar disalin ulang!");
+            }
+        });
+
+        // ================= LOGIKA PRODUK AFFILIATE (TAMPILAN UTAMA) =================
+        let productsRef, flagRef, checkRef, usedLinksRef;
+        
+        const productList = document.getElementById('productList');
+        const statusDiv = document.getElementById('status');
+        const btnRandomProduct = document.getElementById('btnRandomProduct');
+        
+        let allAffiliateLinks = []; 
+        let groupedProducts = []; 
+        let flaggedMap = new Map(); 
+        let checkedMap = new Map(); 
+        let usedLinksObj = {}; 
+        
+        let pendingFlagId = null;
+        let pendingFlagTimer = null;
+
+        let pendingCheckId = null;
+        let pendingCheckTimer = null;
+        
+        let expandedMainStores = {}; 
+
+        function encodeFirebaseKey(str) { 
+            if (!str) return "";
+            return btoa(str).replace(/[=\+\/]/g, 'A').substring(0, 50); 
+        }
+
+        function getProductSortTier(linkKey) {
+            if (flaggedMap.has(linkKey)) return 2;
+            if (checkedMap.has(linkKey)) return 1;
+            return 0;
+        }
+
+        // Direct link saja tanpa menyalin alamat link produk ke clipboard
+        function bukaTautanAffiliate(url, btnElement = null) {
+            if (btnElement) {
+                btnElement.classList.add('touch-active');
+                setTimeout(() => btnElement.classList.remove('touch-active'), 140);
+            }
+
+            if (url && url.toLowerCase().startsWith("http")) {
+                tampilkanToast("🔗 Membuka tautan produk...");
+                setTimeout(() => {
+                    window.location.href = url;
+                }, 120);
+            } else {
+                tampilkanToast("⚠️ Tautan produk tidak valid");
+            }
+        }
+        
+        function initProductsSync() {
+            if(productsRef) productsRef.off();
+            if(flagRef) flagRef.off();
+            if(checkRef) checkRef.off();
+            if(usedLinksRef) usedLinksRef.off();
+
+            productsRef = db.ref(`shopee_affiliate/${activeProductsNode}`);
+            flagRef = db.ref(`shopee_affiliate/products_db_flagged_links`);
+            checkRef = db.ref(`shopee_affiliate/products_db_checked_links`);
+            usedLinksRef = db.ref(`shopee_affiliate/products_db_used_links`);
+
+            statusDiv.style.display = 'block';
+            statusDiv.innerText = `Memuat data (${activeProductsName}) ...`;
+
+            productsRef.on('value', snap => {
+                statusDiv.style.display = 'none';
+                groupedProducts = snap.val() || [];
+                allAffiliateLinks = [];
+
+                groupedProducts.forEach(group => {
+                    if(!group.products) group.products = []; 
+                    group.products.forEach(prod => {
+                        prod.id = encodeFirebaseKey(prod.link);
+                        allAffiliateLinks.push(prod); 
+                    });
+                });
+
+                if (allAffiliateLinks.length > 0) {
+                    btnRandomProduct.disabled = false;
+                } else {
+                    btnRandomProduct.disabled = true;
+                    statusDiv.style.display = 'block';
+                    statusDiv.innerText = 'Database kosong. Silakan kelola produk.';
+                }
+
+                renderColumns();
+                updateProgressBar(); 
+            });
+
+            listenToFlags();
+            listenToChecks();
+            listenToProgress();
+        }
+
+        function listenToFlags() {
+            flagRef.on('value', snap => {
+                flaggedMap.clear();
+                if(snap.exists()){ 
+                    snap.forEach(child => { 
+                        flaggedMap.set(child.key, child.val()); 
+                    }); 
+                }
+                renderColumns(); 
+                if(document.getElementById('editorModal').classList.contains('hidden') === false) {
+                    renderEditorUI(); 
+                }
+                updateProgressBar(); 
+            });
+        }
+
+        function listenToChecks() {
+            checkRef.on('value', snap => {
+                checkedMap.clear();
+                if(snap.exists()){ 
+                    snap.forEach(child => { 
+                        checkedMap.set(child.key, child.val()); 
+                    }); 
+                }
+                renderColumns(); 
+                if(document.getElementById('editorModal').classList.contains('hidden') === false) {
+                    renderEditorUI(); 
+                }
+            });
+        }
+
+        // Konfirmasi 2x Tap untuk Checkbox
+        window.toggleCheck = function(linkId, isCurrentlyChecked) {
+            if (flaggedMap.has(linkId)) {
+                return tampilkanToast("⚠️ Produk sedang diblokir!");
+            }
+
+            if (pendingCheckId !== linkId) {
+                pendingCheckId = linkId;
+                tampilkanToast(isCurrentlyChecked ? "☑️ Ketuk sekali lagi untuk menghapus centang!" : "☑️ Ketuk sekali lagi untuk mencentang produk!");
+                renderColumns();
+                
+                if (pendingCheckTimer) clearTimeout(pendingCheckTimer);
+                pendingCheckTimer = setTimeout(() => {
+                    pendingCheckId = null;
+                    renderColumns();
+                }, 3000);
+                
+                return;
+            } else {
+                pendingCheckId = null;
+                if (pendingCheckTimer) clearTimeout(pendingCheckTimer);
+            }
+
+            let newData = JSON.parse(JSON.stringify(groupedProducts));
+            let foundSIdx = -1;
+            let foundPIdx = -1;
+            let prodToMove = null;
+
+            for (let s = 0; s < newData.length; s++) {
+                if (!newData[s].products) continue;
+                for (let p = 0; p < newData[s].products.length; p++) {
+                    if (encodeFirebaseKey(newData[s].products[p].link) === linkId) {
+                        foundSIdx = s;
+                        foundPIdx = p;
+                        prodToMove = newData[s].products[p];
+                        break;
+                    }
+                }
+                if (foundSIdx !== -1) break;
+            }
+
+            if (foundSIdx !== -1 && prodToMove) {
+                newData[foundSIdx].products.splice(foundPIdx, 1);
+
+                if (isCurrentlyChecked) {
+                    checkRef.child(linkId).remove();
+                    let insertIndex = 0;
+                    for (let i = 0; i < newData[foundSIdx].products.length; i++) {
+                        let pid = encodeFirebaseKey(newData[foundSIdx].products[i].link);
+                        if (pid !== linkId && !flaggedMap.has(pid) && !checkedMap.has(pid)) {
+                            insertIndex = i + 1;
+                        }
+                    }
+                    newData[foundSIdx].products.splice(insertIndex, 0, prodToMove);
+                    productsRef.set(newData);
+                    tampilkanToast("✅ Centang dihapus!");
+                } else {
+                    checkRef.child(linkId).set(Date.now());
+                    let insertIndex = 0;
+                    for (let i = 0; i < newData[foundSIdx].products.length; i++) {
+                        let pid = encodeFirebaseKey(newData[foundSIdx].products[i].link);
+                        if (pid !== linkId && !flaggedMap.has(pid)) {
+                            insertIndex = i + 1;
+                        }
+                    }
+                    newData[foundSIdx].products.splice(insertIndex, 0, prodToMove);
+                    productsRef.set(newData);
+                    tampilkanToast("✅ Produk dicentang & dipindah ke bawah aktif!");
+                }
+            }
+        }
+
+        window.toggleFlag = function(linkId, isCurrentlyFlagged) {
+            if(!isCurrentlyFlagged) {
+                if (pendingFlagId !== linkId) {
+                    pendingFlagId = linkId;
+                    tampilkanToast("⚠️ Ketuk tombol silang sekali lagi untuk memblokir!");
+                    renderColumns();
+                    
+                    if (pendingFlagTimer) clearTimeout(pendingFlagTimer);
+                    pendingFlagTimer = setTimeout(() => {
+                        pendingFlagId = null;
+                        renderColumns();
+                    }, 3000);
+                    
+                    return; 
+                } else {
+                    pendingFlagId = null;
+                    if (pendingFlagTimer) clearTimeout(pendingFlagTimer);
+                }
+            } else {
+                pendingFlagId = null; 
+            }
+
+            let newData = JSON.parse(JSON.stringify(groupedProducts));
+            let foundSIdx = -1; let foundPIdx = -1; let prodToMove = null;
+
+            for (let s = 0; s < newData.length; s++) {
+                if(!newData[s].products) continue;
+                for (let p = 0; p < newData[s].products.length; p++) {
+                    if (encodeFirebaseKey(newData[s].products[p].link) === linkId) {
+                        foundSIdx = s; foundPIdx = p; prodToMove = newData[s].products[p]; break;
+                    }
+                }
+                if (foundSIdx !== -1) break;
+            }
+
+            if (foundSIdx !== -1 && prodToMove) {
+                if(isCurrentlyFlagged) {
+                    flagRef.child(linkId).remove(); 
+                    newData[foundSIdx].products.splice(foundPIdx, 1);
+                    
+                    let isProdChecked = checkedMap.has(linkId);
+                    let insertIndex = 0;
+                    for (let i = 0; i < newData[foundSIdx].products.length; i++) {
+                        let pid = encodeFirebaseKey(newData[foundSIdx].products[i].link);
+                        if (isProdChecked) {
+                            if (pid !== linkId && !flaggedMap.has(pid)) {
+                                insertIndex = i + 1;
+                            }
+                        } else {
+                            if (pid !== linkId && !flaggedMap.has(pid) && !checkedMap.has(pid)) {
+                                insertIndex = i + 1;
+                            }
+                        }
+                    }
+                    newData[foundSIdx].products.splice(insertIndex, 0, prodToMove);
+                    productsRef.set(newData);
+                } else {
+                    flagRef.child(linkId).set(Date.now()); 
+                    newData[foundSIdx].products.splice(foundPIdx, 1);
+                    newData[foundSIdx].products.push(prodToMove);
+                    productsRef.set(newData);
+                }
+            }
+        }
+
+        function renderColumns() {
+            const wrapper = document.querySelector('.scroll-wrapper');
+            let currentScrollLeft = wrapper ? wrapper.scrollLeft : 0;
+
+            productList.innerHTML = '';
+            const bgColors = ['#dbeafe', '#fce7f3', '#dcfce7', '#ffedd5', '#f3e8ff'];
+
+            groupedProducts.forEach((group, index) => {
+                const columnLi = document.createElement('li');
+                columnLi.className = 'product-column';
+                const colorBg = bgColors[index % bgColors.length];
+                columnLi.innerHTML = `
+                    <div class="column-header">
+                        <div class="column-number" title="${group.name}">${group.name}</div>
+                        <button class="btn-open-column" onclick="salinAcakDariGrup(${index})">🔗 BUKA ACAK</button>
+                    </div>
+                `;
+
+                if (group.products) {
+                    let sortedProducts = [...group.products].sort((a, b) => {
+                        let keyA = encodeFirebaseKey(a.link);
+                        let keyB = encodeFirebaseKey(b.link);
+                        return getProductSortTier(keyA) - getProductSortTier(keyB);
+                    });
+
+                    let hiddenContainer = document.createElement('div');
+                    hiddenContainer.id = `main-hidden-prods-${index}`;
+                    hiddenContainer.style.display = expandedMainStores[index] ? 'block' : 'none';
+                    let hasHidden = false;
+
+                    sortedProducts.forEach((prod, pIdx) => {
+                        const linkKey = encodeFirebaseKey(prod.link);
+                        const isFlagged = flaggedMap.has(linkKey);
+                        const isPendingFlag = (!isFlagged && linkKey === pendingFlagId);
+
+                        const isChecked = checkedMap.has(linkKey);
+                        const isPendingCheck = (linkKey === pendingCheckId);
+                        
+                        let displayTime = '';
+                        let isOver24h = false;
+                        
+                        if (isFlagged) {
+                            let fVal = flaggedMap.get(linkKey);
+                            if (typeof fVal === 'number') {
+                                if (Date.now() - fVal >= 86400000) { isOver24h = true; }
+                                let dt = new Date(fVal);
+                                let days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+                                displayTime = `${days[dt.getDay()]}, ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth()+1).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+                            } else if (typeof fVal === 'string') {
+                                displayTime = fVal;
+                            }
+                        }
+                        
+                        const prodDiv = document.createElement('div');
+                        prodDiv.className = 'product-item';
+
+                        let displayName = prod.nama;
+                        let displayPrice = "";
+                        let priceMatch = prod.nama.match(/(?:-?\s*)?(Rp\s*[\d\.]+.*)$/i);
+                        if (priceMatch) {
+                            displayPrice = priceMatch[1];
+                            displayName = prod.nama.replace(priceMatch[0], '').trim();
+                        }
+
+                        let btnClass = isFlagged ? (isOver24h ? "btn-product-link flagged-green" : "btn-product-link flagged") : (isChecked ? "btn-product-link checked-item" : "btn-product-link");
+                        let clickEvent = isFlagged ? "tampilkanToast('❌ Produk ini diblokir/habis!')" : `bukaTautanAffiliate('${prod.link}', this)`;
+                        
+                        let flagBtnClass = isFlagged ? "btn-flag active" : (isPendingFlag ? "btn-flag pending" : "btn-flag");
+                        let checkBtnClass = isPendingCheck ? "btn-check pending" : (isChecked ? "btn-check active" : "btn-check");
+
+                        let timeColor = isOver24h ? "#059669" : "var(--danger-red)";
+                        let timeHtml = (isFlagged && displayTime !== '') ? `<div class="flagged-time-badge" style="color: ${timeColor};">${displayTime}</div>` : '';
+
+                        let checkIcon = isChecked ? '✔' : (isPendingCheck ? '✔' : '');
+
+                        prodDiv.innerHTML = `
+                            <button class="${btnClass}" style="background-color: ${isFlagged ? '' : colorBg};" onclick="${clickEvent}" ontouchstart="this.classList.add('touch-active')" ontouchend="setTimeout(()=>this.classList.remove('touch-active'),140)" ontouchcancel="this.classList.remove('touch-active')">
+                                <span class="product-title">${displayName}</span>
+                                ${displayPrice ? `<div class="product-price">${displayPrice}</div>` : ''}
+                                ${timeHtml}
+                            </button>
+                            <button class="${flagBtnClass}" onclick="toggleFlag('${linkKey}', ${isFlagged})" title="${isFlagged ? 'Buka Blokir' : 'Blokir Produk'}">${isFlagged ? '❌' : '✖'}</button>
+                            <button class="${checkBtnClass}" onclick="toggleCheck('${linkKey}', ${isChecked})" title="${isChecked ? 'Hapus Centang (Tap 2x)' : 'Centang Produk (Tap 2x)'}">${checkIcon}</button>
+                        `;
+
+                        if (pIdx < 5) {
+                            columnLi.appendChild(prodDiv);
+                        } else {
+                            hasHidden = true;
+                            hiddenContainer.appendChild(prodDiv);
+                        }
+                    });
+
+                    if (hasHidden) {
+                        columnLi.appendChild(hiddenContainer);
+                        
+                        let toggleBtn = document.createElement('button');
+                        let isExpanded = !!expandedMainStores[index];
+                        toggleBtn.className = 'btn-toggle-more';
+                        toggleBtn.innerHTML = isExpanded ? '<i class="fas fa-chevron-up"></i> Tutup' : `<i class="fas fa-chevron-down"></i> +${sortedProducts.length - 5} Lainnya`;
+                        
+                        toggleBtn.onclick = () => {
+                            expandedMainStores[index] = !expandedMainStores[index];
+                            if (expandedMainStores[index]) {
+                                hiddenContainer.style.display = 'block';
+                                toggleBtn.innerHTML = '<i class="fas fa-chevron-up"></i> Tutup';
+                            } else {
+                                hiddenContainer.style.display = 'none';
+                                toggleBtn.innerHTML = `<i class="fas fa-chevron-down"></i> +${sortedProducts.length - 5} Lainnya`;
+                            }
+                        };
+                        columnLi.appendChild(toggleBtn);
+                    }
+                }
+                productList.appendChild(columnLi);
+            });
+            
+            if (wrapper) wrapper.scrollLeft = currentScrollLeft;
+        }
+
+        setInterval(() => {
+            if (groupedProducts && groupedProducts.length > 0) {
+                renderColumns();
+                if(!document.getElementById('editorModal').classList.contains('hidden')) {
+                    renderEditorUI();
+                }
+            }
+        }, 30000);
+
+        window.salinAcakDariGrup = function(groupIndex) {
+            const group = groupedProducts[groupIndex];
+            if (group && group.products.length > 0) {
+                let activeProds = group.products.filter(p => !flaggedMap.has(encodeFirebaseKey(p.link)));
+                if(activeProds.length === 0) return tampilkanToast("Semua produk habis/diblokir!");
+                const randomItem = activeProds[Math.floor(Math.random() * activeProds.length)];
+                bukaTautanAffiliate(randomItem.link);
+            }
+        };
+
+        function updateProgressBar() {
+            let activeLinksTotal = allAffiliateLinks.filter(prod => !flaggedMap.has(prod.id)).length;
+            if (activeLinksTotal === 0) activeLinksTotal = 1; 
+
+            let usedCount = 0;
+            allAffiliateLinks.forEach(prod => {
+                if (!flaggedMap.has(prod.id) && usedLinksObj[prod.id]) {
+                    usedCount++;
+                }
+            });
+
+            let sisa = activeLinksTotal - usedCount;
+            if(sisa < 0) sisa = 0;
+            
+            let percentage = (sisa / activeLinksTotal) * 100;
+            document.getElementById('progressBar').style.width = percentage + '%';
+            document.getElementById('progressText').innerText = `${sisa} / ${activeLinksTotal} Link Aktif (${activeProductsName})`;
+        }
+
+        function listenToProgress() {
+            usedLinksRef.on('value', snap => {
+                usedLinksObj = snap.val() || {};
+                updateProgressBar();
+            });
+        }
+
+        btnRandomProduct.addEventListener('click', () => {
+            if (allAffiliateLinks.length === 0) return;
+
+            btnRandomProduct.disabled = true; 
+            const originalText = btnRandomProduct.innerHTML;
+            btnRandomProduct.innerText = "⏳ Sinkronisasi...";
+
+            let validProds = allAffiliateLinks.filter(p => !flaggedMap.has(p.id));
+
+            if(validProds.length === 0) {
+                tampilkanToast("Semua produk ditandai habis atau error!");
+                btnRandomProduct.disabled = false; btnRandomProduct.innerHTML = originalText; return;
+            }
+
+            usedLinksRef.transaction((currentUsed) => {
+                let used = currentUsed || {};
+                let availableProds = validProds.filter(p => !used[p.id]);
+
+                if (availableProds.length === 0) {
+                    used = {}; 
+                    availableProds = validProds; 
+                }
+
+                let randomIndex = Math.floor(Math.random() * availableProds.length);
+                let pickedProd = availableProds[randomIndex];
+
+                used[pickedProd.id] = true;
+                used['_lastPickedLink'] = pickedProd.link;
+
+                return used;
+
+            }, (error, committed, snapshot) => {
+                btnRandomProduct.disabled = false; btnRandomProduct.innerHTML = originalText;
+                if (error) tampilkanToast("❌ Gagal sinkronisasi antar HP");
+                else if (committed) {
+                    let data = snapshot.val();
+                    if (data && data._lastPickedLink) bukaTautanAffiliate(data._lastPickedLink);
+                }
+            });
+        });
+
+        // ================= EDITOR VISUAL (DENGAN KUNCI 1 SWIPE = 1 TOKO) =================
+        let editorData = [];
+        let expandedStores = {}; 
+        let currentEditorCardIdx = 0;
+
+        function scrollToEditorCard(index, smooth = true) {
+            const editorBody = document.getElementById('editorBody');
+            if (!editorBody) return;
+            const cards = editorBody.getElementsByClassName('editor-store-card');
+            if (cards.length === 0) return;
+
+            const maxIdx = cards.length - 1;
+            currentEditorCardIdx = Math.max(0, Math.min(index, maxIdx));
+
+            const targetCard = cards[currentEditorCardIdx];
+            if (targetCard) {
+                editorBody.scrollTo({
+                    left: targetCard.offsetLeft,
+                    behavior: smooth ? 'smooth' : 'auto'
+                });
+            }
+
+            const indicator = document.getElementById('editorStoreIndicator');
+            if (indicator) {
+                if (currentEditorCardIdx < editorData.length) {
+                    indicator.innerText = `Toko ${currentEditorCardIdx + 1} dari ${editorData.length}`;
+                } else {
+                    indicator.innerText = `Tambah Toko Baru`;
+                }
+            }
+        }
+
+        window.stepEditorStore = function(delta) {
+            scrollToEditorCard(currentEditorCardIdx + delta, true);
+        };
+
+        (function initSingleCardSwipeController() {
+            const editorBody = document.getElementById('editorBody');
+            if (!editorBody) return;
+
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let isSwipingHorizontal = false;
+
+            editorBody.addEventListener('touchstart', (e) => {
+                if (!e.touches || e.touches.length === 0) return;
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                isSwipingHorizontal = false;
+            }, { passive: true });
+
+            editorBody.addEventListener('touchmove', (e) => {
+                if (!e.touches || e.touches.length === 0) return;
+                const dx = e.touches[0].clientX - touchStartX;
+                const dy = e.touches[0].clientY - touchStartY;
+
+                if (!isSwipingHorizontal && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                    isSwipingHorizontal = true;
+                }
+            }, { passive: true });
+
+            editorBody.addEventListener('touchend', (e) => {
+                if (!e.changedTouches || e.changedTouches.length === 0) return;
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+
+                if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) {
+                    if (dx < 0) {
+                        scrollToEditorCard(currentEditorCardIdx + 1, true);
+                    } else {
+                        scrollToEditorCard(currentEditorCardIdx - 1, true);
+                    }
+                } else if (isSwipingHorizontal) {
+                    scrollToEditorCard(currentEditorCardIdx, true);
+                }
+            }, { passive: true });
+        })();
+
+        window.openEditorModal = function() {
+            editorData = JSON.parse(JSON.stringify(groupedProducts)); 
+            
+            editorData.forEach(store => {
+                if(store.products) {
+                    store.products.sort((a, b) => {
+                        let keyA = encodeFirebaseKey(a.link);
+                        let keyB = encodeFirebaseKey(b.link);
+                        return getProductSortTier(keyA) - getProductSortTier(keyB);
+                    });
+                }
+            });
+
+            currentEditorCardIdx = 0;
+            document.getElementById('editorModal').classList.remove('hidden');
+            renderEditorUI();
+            setTimeout(() => scrollToEditorCard(0, false), 20);
+        }
+
+        window.closeEditorModal = function() {
+            document.getElementById('editorModal').classList.add('hidden');
+        }
+
+        function renderEditorUI(focusSIdx = -1, focusPIdx = -1) {
+            let editorBody = document.getElementById('editorBody');
+            
+            let verticalScrolls = [];
+            if (editorBody) {
+                let cards = editorBody.getElementsByClassName('editor-store-card');
+                for (let i = 0; i < cards.length; i++) {
+                    verticalScrolls.push(cards[i].scrollTop);
+                }
+            }
+
+            editorBody.innerHTML = '';
+            
+            editorData.forEach((store, sIdx) => {
+                const storeDiv = document.createElement('div');
+                storeDiv.className = 'editor-store-card';
+                
+                let productsHtml = '';
+                let hiddenProductsHtml = '';
+                let hasHidden = false;
+
+                if(store.products && store.products.length > 0) {
+                    store.products.forEach((p, pIdx) => {
+                        let pId = encodeFirebaseKey(p.link);
+                        let isFlagged = flaggedMap.has(pId);
+                        let isChecked = checkedMap.has(pId);
+                        
+                        let displayTime = '';
+                        let isOver24h = false;
+                        
+                        if (isFlagged) {
+                            let fVal = flaggedMap.get(pId);
+                            if (typeof fVal === 'number') {
+                                if (Date.now() - fVal >= 86400000) { isOver24h = true; }
+                                let dt = new Date(fVal);
+                                let days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                                displayTime = `${days[dt.getDay()]}, ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth()+1).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+                            } else if (typeof fVal === 'string') {
+                                displayTime = fVal;
+                            }
+                        }
+                        
+                        let titleStyle = isFlagged ? "text-decoration: line-through; color: var(--text-muted);" : "color: var(--text-main);";
+                        let linkStyle = isFlagged ? "color: var(--text-muted);" : "color: var(--action-blue);";
+                        let originalBgColor = isFlagged ? (isOver24h ? "var(--success-soft)" : "var(--bg-color)") : "var(--card-bg)";
+                        let borderColor = (isFlagged && isOver24h) ? "var(--success-green)" : (isChecked && !isFlagged ? "var(--success-green)" : "var(--border-color)");
+                        
+                        let timeColorEditor = isOver24h ? "var(--success-green)" : "var(--danger-red)";
+                        let timeHtmlEditor = (isFlagged && displayTime !== '') ? ` <span style="font-size: 10px; color: ${timeColorEditor}; font-weight: 800;">(${displayTime})</span>` : '';
+
+                        let flagBadge = isFlagged ? `<span style="background: var(--danger-red); color: white; padding: 2px 5px; border-radius: 4px; font-size: 9px; font-weight: bold; margin-left: 4px;">DIBLOKIR</span>${timeHtmlEditor}` : (isChecked ? `<span style="background: var(--success-green); color: white; padding: 2px 5px; border-radius: 4px; font-size: 9px; font-weight: bold; margin-left: 4px;">✔ DICENTANG</span>` : '');
+
+                        let prodHtml = `
+                        <div id="editor-prod-${sIdx}-${pIdx}" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; background: ${originalBgColor}; padding: 8px 10px; border-radius: 8px; border: 1px solid ${borderColor}; transition: background-color 0.4s ease-out;">
+                            <div style="font-size: 12px; line-height: 1.4; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px;">
+                                <strong style="${titleStyle}">${p.nama}</strong> ${flagBadge}<br>
+                                <span style="${linkStyle} font-size: 10px;">${p.link}</span>
+                            </div>
+                            <div style="display: flex; gap: 4px; justify-content: flex-end; flex-shrink: 0;">
+                                <button class="editor-btn" onclick="moveProductUp(${sIdx}, ${pIdx})" ${pIdx === 0 ? 'disabled style="opacity:0.3"' : ''}>⬆️</button>
+                                <button class="editor-btn" onclick="moveProductDown(${sIdx}, ${pIdx})" ${pIdx === store.products.length - 1 ? 'disabled style="opacity:0.3"' : ''}>⬇️</button>
+                                <button class="editor-btn" onclick="copyProduct(${sIdx}, ${pIdx})" title="Salin Produk">📑</button>
+                                <button class="editor-btn" onclick="editProduct(${sIdx}, ${pIdx})">✏️</button>
+                                <button class="editor-btn" onclick="deleteProduct(${sIdx}, ${pIdx})">🗑️</button>
+                            </div>
+                        </div>`;
+
+                        if (pIdx < 5) {
+                            productsHtml += prodHtml;
+                        } else {
+                            hasHidden = true;
+                            hiddenProductsHtml += prodHtml;
+                        }
+                    });
+
+                    if (hasHidden) {
+                        let isExpanded = !!expandedStores[sIdx];
+                        let displayStyle = isExpanded ? 'block' : 'none';
+                        let btnText = isExpanded ? '<i class="fas fa-chevron-up"></i> Sembunyikan' : `<i class="fas fa-chevron-down"></i> Tampilkan ${store.products.length - 5} Produk Lainnya`;
+
+                        productsHtml += `
+                            <div id="hidden-prods-${sIdx}" style="display: ${displayStyle};">
+                                ${hiddenProductsHtml}
+                            </div>
+                            <button class="editor-btn" onclick="toggleHiddenProducts(${sIdx}, ${store.products.length - 5})" id="btn-toggle-prods-${sIdx}" style="width: 100%; margin-bottom: 8px; border: 1px dashed var(--border-color); color: var(--action-blue); background: var(--card-bg); padding: 8px;">
+                                ${btnText}
+                            </button>
+                        `;
+                    }
+
+                } else {
+                    productsHtml = '<div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 16px;">Belum ada produk di toko ini.</div>';
+                }
+
+                storeDiv.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 10px; flex-shrink: 0;">
+                        <div>
+                            <strong style="color: var(--shopee-orange); font-size: 14px;">${store.name}</strong>
+                            <span style="font-size: 11px; color: var(--text-muted); margin-left: 6px;">(${sIdx + 1}/${editorData.length})</span>
+                        </div>
+                        <div style="display: flex; gap: 4px;">
+                            <button class="editor-btn" onclick="editStoreName(${sIdx})">✏️ Nama</button>
+                            <button class="editor-btn" style="color: var(--danger-red);" onclick="deleteStore(${sIdx})">🗑️ Hapus</button>
+                        </div>
+                    </div>
+                    <div id="editor-store-list-${sIdx}" style="padding-right: 2px; margin-bottom: 10px; overflow-y: auto; flex: 1;">
+                        ${productsHtml}
+                    </div>
+                    <button onclick="addProduct(${sIdx})" style="width: 100%; padding: 10px; border-radius: 8px; border: 1.5px dashed var(--action-blue); background: var(--card-bg); cursor: pointer; font-weight: 800; font-size: 12px; color: var(--action-blue); flex-shrink: 0; margin-top: auto;">+ Tambah Produk ke Toko Ini</button>
+                `;
+                editorBody.appendChild(storeDiv);
+            });
+
+            const addStoreCard = document.createElement('div');
+            addStoreCard.className = 'editor-store-card';
+            addStoreCard.style.cssText = 'display: flex; flex-direction: column; justify-content: center; align-items: center; border: 2px dashed var(--border-color); cursor: pointer;';
+            addStoreCard.onclick = addStore; 
+            addStoreCard.innerHTML = `
+                <i class="fas fa-plus-circle" style="font-size: 40px; color: var(--success-green); margin-bottom: 10px;"></i>
+                <div style="font-weight: 800; color: var(--success-green); font-size: 15px;">Buat Toko Baru</div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px; text-align: center;">Akan ditambahkan ke urutan paling kanan.</div>
+            `;
+            editorBody.appendChild(addStoreCard);
+
+            if (editorBody) {
+                if (focusSIdx === -2) {
+                    currentEditorCardIdx = Math.max(0, editorData.length - 1);
+                    setTimeout(() => scrollToEditorCard(currentEditorCardIdx, true), 50);
+                } else if (focusSIdx >= 0) {
+                    currentEditorCardIdx = focusSIdx;
+                    scrollToEditorCard(currentEditorCardIdx, false);
+                } else {
+                    scrollToEditorCard(currentEditorCardIdx, false);
+                }
+                
+                let newCards = editorBody.getElementsByClassName('editor-store-card');
+                for (let i = 0; i < verticalScrolls.length; i++) {
+                    if (newCards[i]) {
+                        newCards[i].scrollTop = verticalScrolls[i];
+                    }
+                }
+            }
+
+            if (focusSIdx !== -1 && focusPIdx !== -1) {
+                let el = document.getElementById(`editor-prod-${focusSIdx}-${focusPIdx}`);
+                if (el) {
+                    el.style.backgroundColor = '#fef08a'; 
+                    setTimeout(() => { 
+                        let pIdTemp = encodeFirebaseKey(editorData[focusSIdx].products[focusPIdx].link);
+                        let isFlag = flaggedMap.has(pIdTemp);
+                        let isOvr24 = false;
+                        if(isFlag) {
+                            let fV = flaggedMap.get(pIdTemp);
+                            if(typeof fV === 'number' && Date.now() - fV >= 86400000) isOvr24 = true;
+                        }
+                        el.style.backgroundColor = isFlag ? (isOvr24 ? "var(--success-soft)" : "var(--bg-color)") : "var(--card-bg)"; 
+                    }, 600);
+                }
+            }
+        }
+
+        window.toggleHiddenProducts = function(sIdx, hiddenCount) {
+            expandedStores[sIdx] = !expandedStores[sIdx];
+            const hiddenDiv = document.getElementById(`hidden-prods-${sIdx}`);
+            const btn = document.getElementById(`btn-toggle-prods-${sIdx}`);
+            if (expandedStores[sIdx]) {
+                hiddenDiv.style.display = 'block';
+                btn.innerHTML = '<i class="fas fa-chevron-up"></i> Sembunyikan';
+            } else {
+                hiddenDiv.style.display = 'none';
+                btn.innerHTML = `<i class="fas fa-chevron-down"></i> Tampilkan ${hiddenCount} Produk Lainnya`;
+            }
+        }
+
+        window.moveProductUp = function(sIdx, pIdx) {
+            if (pIdx > 0) {
+                let temp = editorData[sIdx].products[pIdx];
+                editorData[sIdx].products[pIdx] = editorData[sIdx].products[pIdx - 1];
+                editorData[sIdx].products[pIdx - 1] = temp;
+                renderEditorUI(sIdx, pIdx - 1);
+            }
+        }
+
+        window.moveProductDown = function(sIdx, pIdx) {
+            if (pIdx < editorData[sIdx].products.length - 1) {
+                let temp = editorData[sIdx].products[pIdx];
+                editorData[sIdx].products[pIdx] = editorData[sIdx].products[pIdx + 1];
+                editorData[sIdx].products[pIdx + 1] = temp;
+                renderEditorUI(sIdx, pIdx + 1);
+            }
+        }
+
+        function getInsertIndexForActive(storeProducts) {
+            let insertIndex = 0;
+            for (let i = 0; i < storeProducts.length; i++) {
+                let pid = encodeFirebaseKey(storeProducts[i].link);
+                if (!flaggedMap.has(pid) && !checkedMap.has(pid)) insertIndex = i + 1;
+            }
+            return insertIndex;
+        }
+
+        window.addStore = function() {
+            let name = prompt("Masukkan nama toko baru:");
+            if (name) { 
+                editorData.push({ name: name, products: [] }); 
+                renderEditorUI(-2, -1); 
+            }
+        }
+        
+        window.editStoreName = function(sIdx) {
+            let newName = prompt("Ganti nama toko:", editorData[sIdx].name);
+            if (newName) { editorData[sIdx].name = newName; renderEditorUI(sIdx, -1); }
+        }
+        window.deleteStore = function(sIdx) {
+            if (confirm("Yakin ingin menghapus toko ini beserta SEMUA isinya?")) {
+                editorData.splice(sIdx, 1);
+                if (currentEditorCardIdx >= editorData.length) {
+                    currentEditorCardIdx = Math.max(0, editorData.length - 1);
+                }
+                renderEditorUI(currentEditorCardIdx, -1);
+            }
+        }
+
+        window.addProduct = function(sIdx) {
+            let nama = prompt("Masukkan Nama Produk (Contoh: Sepatu Pria - Rp 50.000):");
+            if (!nama) return;
+            let link = prompt("Masukkan Link URL Produk (Contoh: https://shp.ee/...):");
+            if (!link) return;
+            
+            if(!editorData[sIdx].products) editorData[sIdx].products = [];
+            
+            let newProdKey = encodeFirebaseKey(link);
+            if (newProdKey) {
+                checkedMap.delete(newProdKey);
+                if (checkRef) checkRef.child(newProdKey).remove();
+            }
+
+            let newProd = { nama: nama, link: link };
+            
+            let insertIndex = getInsertIndexForActive(editorData[sIdx].products);
+            editorData[sIdx].products.splice(insertIndex, 0, newProd);
+            
+            if(editorData[sIdx].products.length > 5) expandedStores[sIdx] = true;
+            
+            renderEditorUI(sIdx, insertIndex);
+        }
+
+        window.copyProduct = function(sIdx, pIdx) {
+            let prod = editorData[sIdx].products[pIdx];
+            let nama = prompt("Salin Produk (Sesuaikan Nama):", prod.nama + " (Copy)");
+            if (!nama) return;
+            let link = prompt("Salin Produk (Sesuaikan Link):", prod.link);
+            if (!link) return;
+            
+            if(!editorData[sIdx].products) editorData[sIdx].products = [];
+            
+            let newProdKey = encodeFirebaseKey(link);
+            if (newProdKey) {
+                checkedMap.delete(newProdKey);
+                if (checkRef) checkRef.child(newProdKey).remove();
+            }
+
+            let newProd = { nama: nama, link: link };
+            
+            let insertIndex = getInsertIndexForActive(editorData[sIdx].products);
+            editorData[sIdx].products.splice(insertIndex, 0, newProd);
+            
+            if(editorData[sIdx].products.length > 5) expandedStores[sIdx] = true;
+
+            renderEditorUI(sIdx, insertIndex);
+            tampilkanToast("✅ Produk berhasil diduplikat!");
+        }
+
+        window.editProduct = function(sIdx, pIdx) {
+            let prod = editorData[sIdx].products[pIdx];
+            let nama = prompt("Edit Nama Produk:", prod.nama);
+            if (!nama) return;
+            let link = prompt("Edit Link URL Produk:", prod.link);
+            if (!link) return;
+
+            editorData[sIdx].products.splice(pIdx, 1);
+            
+            let editedProd = { nama: nama, link: link };
+            let insertIndex = getInsertIndexForActive(editorData[sIdx].products);
+            
+            if (insertIndex > editorData[sIdx].products.length) {
+                insertIndex = editorData[sIdx].products.length;
+            }
+
+            editorData[sIdx].products.splice(insertIndex, 0, editedProd);
+            renderEditorUI(sIdx, insertIndex);
+        }
+        
+        window.deleteProduct = function(sIdx, pIdx) {
+            if (confirm("Hapus produk ini?")) { editorData[sIdx].products.splice(pIdx, 1); renderEditorUI(sIdx, -1); }
+        }
+
+        window.saveEditorData = function() {
+            editorData.forEach(store => { if (!store.products) store.products = []; });
+            
+            productsRef.set(editorData).then(() => {
+                tampilkanToast("✅ Database berhasil disimpan & tersinkronisasi!");
+                closeEditorModal();
+            }).catch(e => {
+                tampilkanToast("❌ Gagal menyimpan database.");
+            });
+        }
+
+        // ================= EKSEKUSI AWAL =================
+        initProductsSync();
+    </script>
+</body>
+</html>
