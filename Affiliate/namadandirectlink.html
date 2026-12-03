@@ -25,8 +25,9 @@
             --action-blue: #3b82f6;
             --danger-red: #ef4444;
             --warning-orange: #f59e0b;
-            --purple-grad: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
-            --orange-grad: linear-gradient(135deg, #ff6533 0%, #ee4d2d 100%);
+            --purple-solid: #6d28d9;
+            --purple-solid-alt: #4f46e5;
+            --orange-solid: #ee4d2d;
             --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
             --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
         }
@@ -70,7 +71,7 @@
 
         /* ================= HEADER MODERN ================= */
         .shopee-header {
-            background: var(--orange-grad);
+            background: var(--orange-solid);
             color: white;
             padding: 12px 16px;
             position: sticky;
@@ -266,8 +267,29 @@
             opacity: 0.7;
         }
 
-        .btn-generate { background: var(--orange-grad); font-size: 14px; }
-        .btn-global-random { background: var(--purple-grad); }
+        .btn-generate { background: var(--orange-solid); font-size: 14px; }
+        .btn-direct-link-top {
+            background: var(--purple-solid);
+            margin-bottom: 8px;
+            justify-content: space-between;
+            padding: 13px 14px;
+        }
+        .btn-direct-link-bottom {
+            background: var(--purple-solid-alt);
+            justify-content: space-between;
+            padding: 13px 14px;
+        }
+        .btn-change-link-inline {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
         .btn-manage {
             background: var(--surface-muted);
             color: var(--text-main);
@@ -275,55 +297,11 @@
             box-shadow: none;
         }
 
-        /* ================= TOOLBAR & PROGRESS AFFILIATE ================= */
+        /* ================= TOOLBAR AFFILIATE ================= */
         .affiliate-toolbar {
             display: flex;
             gap: 8px;
             margin-bottom: 12px;
-        }
-
-        .progress-wrapper {
-            background: var(--surface-muted);
-            border: 1px solid var(--border-color);
-            padding: 8px 10px;
-            border-radius: 10px;
-            margin-bottom: 12px;
-        }
-
-        .progress-meta {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-        }
-
-        .progress-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--text-muted);
-        }
-
-        .progress-text {
-            font-size: 11px;
-            font-weight: 800;
-            color: var(--text-main);
-            margin: 0;
-        }
-
-        .progress-container {
-            width: 100%;
-            height: 8px;
-            background-color: var(--border-color);
-            border-radius: 10px;
-            overflow: hidden;
-        }
-
-        .progress-bar {
-            height: 100%;
-            background: linear-gradient(90deg, #10b981, #059669);
-            transition: width 0.3s ease;
-            width: 0%;
-            border-radius: 10px;
         }
 
         /* ================= GRID 3 KOLOM PRODUK AFFILIATE ================= */
@@ -812,7 +790,7 @@
                 <span class="copy-hint-badge"><i class="far fa-copy"></i> Ketuk kotak untuk salin ulang</span>
             </div>
 
-            <button class="btn-main-large btn-generate" id="btnGenerate" disabled>⏳ Memuat Database...</button>
+            <button class="btn-main-large btn-generate" id="btnGenerate" disabled>Memuat Database</button>
         </section>
 
         <!-- SECTION 2: DAFTAR PRODUK AFFILIATE -->
@@ -824,22 +802,18 @@
                 </h2>
             </div>
 
-            <div class="progress-wrapper">
-                <div class="progress-meta">
-                    <span class="progress-label">Status Ketersediaan Link</span>
-                    <div class="progress-text" id="progressText">Menyinkronkan...</div>
-                </div>
-                <div class="progress-container">
-                    <div class="progress-bar" id="progressBar"></div>
-                </div>
-            </div>
+            <button class="btn-main-large btn-direct-link-top" id="btnDirectLinkTop" onclick="handleDirectLinkClick(this)">
+                <span>Direct Link</span>
+                <span class="btn-change-link-inline" onclick="event.stopPropagation(); editDirectLink();">Ganti</span>
+            </button>
             
             <div class="affiliate-toolbar">
-                <button class="btn-main-large btn-global-random" id="btnRandomProduct" style="flex: 2;" disabled>
-                    📋 Acak Global
+                <button class="btn-main-large btn-direct-link-bottom" id="btnDirectLinkBottom" style="flex: 2;" onclick="handleDirectLinkClick(this)">
+                    <span>Direct Link</span>
+                    <span class="btn-change-link-inline" onclick="event.stopPropagation(); editDirectLink();">Ganti</span>
                 </button>
                 <button class="btn-main-large btn-manage" style="flex: 1;" onclick="openEditorModal()">
-                    ⚙️ Kelola
+                    Kelola
                 </button>
             </div>
 
@@ -866,7 +840,7 @@
             </div>
 
             <div id="adminPanelContent" style="display: none;">
-                <div style="font-size: 12px; color: var(--success-green); font-weight: 700; margin-bottom: 10px;">✅ Akses Admin Aktif</div>
+                <div style="font-size: 12px; color: var(--success-green); font-weight: 700; margin-bottom: 10px;">Akses Admin Aktif</div>
                 
                 <!-- BUAT / HUBUNGKAN DATABASE BARU -->
                 <div style="margin-bottom: 14px; background: var(--surface-muted); padding: 12px; border-radius: 10px; border: 1px solid var(--border-color);">
@@ -901,16 +875,16 @@
             </div>
 
             <div class="quick-filter-bar">
-                <button type="button" class="btn-chip" onclick="quickSelectProvinces('all')">✅ Pilih Semua</button>
-                <button type="button" class="btn-chip" onclick="quickSelectProvinces('jawa')">🏝️ Hanya Pulau Jawa</button>
-                <button type="button" class="btn-chip" onclick="quickSelectProvinces('none')">🔄 Reset Pilihan</button>
+                <button type="button" class="btn-chip" onclick="quickSelectProvinces('all')">Pilih Semua</button>
+                <button type="button" class="btn-chip" onclick="quickSelectProvinces('jawa')">Hanya Pulau Jawa</button>
+                <button type="button" class="btn-chip" onclick="quickSelectProvinces('none')">Reset Pilihan</button>
             </div>
             
             <div id="provinceTogglesContainer" style="overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; padding-right: 4px;">
             </div>
 
             <div style="flex-shrink: 0;">
-                <button id="btnSaveAddressSettings" class="btn-main-large btn-generate" style="padding: 12px;" onclick="saveAddressSettings()">💾 SIMPAN PENGATURAN</button>
+                <button id="btnSaveAddressSettings" class="btn-main-large btn-generate" style="padding: 12px;" onclick="saveAddressSettings()">SIMPAN PENGATURAN</button>
             </div>
         </div>
     </div>
@@ -928,13 +902,13 @@
 
             <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                    <button type="button" class="editor-btn" onclick="stepEditorStore(-1)" style="padding: 6px 12px;"><i class="fas fa-chevron-left"></i> Sebelumnya</button>
+                    <button type="button" class="editor-btn" onclick="stepEditorStore(-1)" style="padding: 6px 12px;">Sebelumnya</button>
                     <div id="editorStoreIndicator" style="text-align: center; font-size: 11px; color: var(--text-muted); font-weight: 700;">
                         Geser 1x untuk 1 toko
                     </div>
-                    <button type="button" class="editor-btn" onclick="stepEditorStore(1)" style="padding: 6px 12px;">Berikutnya <i class="fas fa-chevron-right"></i></button>
+                    <button type="button" class="editor-btn" onclick="stepEditorStore(1)" style="padding: 6px 12px;">Berikutnya</button>
                 </div>
-                <button class="btn-main-large btn-generate" style="padding: 12px;" onclick="saveEditorData()">💾 SIMPAN & SINKRONKAN KE 15 HP</button>
+                <button class="btn-main-large btn-generate" style="padding: 12px;" onclick="saveEditorData()">SIMPAN & SINKRONKAN KE 15 HP</button>
             </div>
         </div>
     </div>
@@ -968,37 +942,6 @@
             const toast = document.getElementById("toast");
             toast.innerText = pesan; toast.className = "show";
             setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 2000);
-        }
-
-        function salinKeClipboard(teks) {
-            if (!teks) return false;
-            let berhasil = false;
-
-            try {
-                const tempTextArea = document.createElement("textarea");
-                tempTextArea.value = teks;
-                tempTextArea.setAttribute("readonly", "");
-                tempTextArea.style.position = "fixed";
-                tempTextArea.style.top = "-9999px";
-                tempTextArea.style.left = "-9999px";
-                tempTextArea.style.opacity = "0";
-                document.body.appendChild(tempTextArea);
-                tempTextArea.focus();
-                tempTextArea.select();
-                tempTextArea.setSelectionRange(0, teks.length);
-                berhasil = document.execCommand('copy');
-                document.body.removeChild(tempTextArea);
-                window.getSelection().removeAllRanges();
-            } catch (err) {
-                berhasil = false;
-            }
-
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(teks).catch(() => {});
-                berhasil = true;
-            }
-
-            return berhasil;
         }
 
         function salinTeksAkurat(teks) {
@@ -1096,9 +1039,9 @@
                 document.getElementById('adminLoginForm').style.display = 'none';
                 document.getElementById('adminPanelContent').style.display = 'block';
                 renderDatabaseList();
-                tampilkanToast("✅ Sandi Admin Benar!");
+                tampilkanToast("Sandi Admin Benar");
             } else {
-                tampilkanToast("❌ Sandi Salah!");
+                tampilkanToast("Sandi Salah");
             }
         }
 
@@ -1114,12 +1057,12 @@
                 
                 div.innerHTML = `
                     <div style="flex: 1; cursor: pointer;" onclick="switchDatabase('${dbItem.id}', '${dbItem.name}')">
-                        <div style="font-weight: 800; font-size: 13px; color: ${isActive ? 'var(--shopee-orange)' : 'var(--text-main)'};">${dbItem.name} ${isActive ? '<i class="fas fa-check-circle" style="margin-left: 5px;"></i>' : ''}</div>
+                        <div style="font-weight: 800; font-size: 13px; color: ${isActive ? 'var(--shopee-orange)' : 'var(--text-main)'};">${dbItem.name} ${isActive ? '(Aktif)' : ''}</div>
                         <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">ID: ${dbItem.id}</div>
                     </div>
                     <div style="display: flex; gap: 6px; margin-left: 10px;">
-                        <button class="editor-btn" onclick="editDatabase(${index})" title="Edit Nama Database"><i class="fas fa-pencil-alt"></i></button>
-                        ${dbItem.id !== 'products_db' ? `<button class="editor-btn" onclick="confirmDeleteDatabase(${index})" title="Hapus Database" style="color: var(--danger-red);"><i class="fas fa-trash"></i></button>` : ''}
+                        <button class="editor-btn" onclick="editDatabase(${index})" title="Edit Nama Database">Edit</button>
+                        ${dbItem.id !== 'products_db' ? `<button class="editor-btn" onclick="confirmDeleteDatabase(${index})" title="Hapus Database" style="color: var(--danger-red);">Hapus</button>` : ''}
                     </div>
                 `;
                 container.appendChild(div);
@@ -1130,12 +1073,12 @@
             const name = document.getElementById('newDbNameInput').value.trim();
             const customId = document.getElementById('newDbIdInput').value.trim();
             
-            if(!name) return tampilkanToast("⚠️ Nama tidak boleh kosong!");
+            if(!name) return tampilkanToast("Nama tidak boleh kosong");
             
             const newId = customId ? customId : 'products_db_' + Date.now();
             
             if(databaseList.some(db => db.id === newId)) {
-                return tampilkanToast("⚠️ ID Database sudah ada di list!");
+                return tampilkanToast("ID Database sudah ada di list");
             }
 
             databaseList.push({id: newId, name: name});
@@ -1143,7 +1086,7 @@
             
             document.getElementById('newDbNameInput').value = '';
             document.getElementById('newDbIdInput').value = '';
-            tampilkanToast("✅ Database berhasil ditambahkan/dihubungkan!");
+            tampilkanToast("Database berhasil ditambahkan/dihubungkan");
         }
 
         window.switchDatabase = function(id, name) {
@@ -1156,7 +1099,7 @@
             
             document.getElementById('appTitleHeader').innerText = `Affiliate (${name})`;
             renderDatabaseList();
-            tampilkanToast(`✅ Beralih ke: ${name}`);
+            tampilkanToast(`Beralih ke: ${name}`);
             
             initProductsSync();
         }
@@ -1166,17 +1109,17 @@
             if(newName && newName.trim() !== "") {
                 databaseList[index].name = newName.trim();
                 dbListRef.set(databaseList);
-                tampilkanToast("✅ Nama berhasil diubah!");
+                tampilkanToast("Nama berhasil diubah");
             }
         }
 
         window.confirmDeleteDatabase = function(index) {
             const dbItem = databaseList[index];
             if (dbItem.id === 'products_db') {
-                return tampilkanToast("⚠️ Database Utama tidak boleh dihapus!");
+                return tampilkanToast("Database Utama tidak boleh dihapus");
             }
             
-            const pass = prompt(`⚠️ PERHATIAN!\n\nMasukkan sandi admin untuk MENGHAPUS database "${dbItem.name}" beserta daftar list produknya:`);
+            const pass = prompt(`PERHATIAN!\n\nMasukkan sandi admin untuk MENGHAPUS database "${dbItem.name}" beserta daftar list produknya:`);
             
             if (pass === "Aku123..") {
                 const dbId = dbItem.id;
@@ -1189,9 +1132,9 @@
 
                 databaseList.splice(index, 1);
                 dbListRef.set(databaseList);
-                tampilkanToast("✅ Database berhasil dihapus permanen!");
+                tampilkanToast("Database berhasil dihapus permanen");
             } else if (pass !== null) {
-                tampilkanToast("❌ Sandi admin salah atau dibatalkan!");
+                tampilkanToast("Sandi admin salah atau dibatalkan");
             }
         }
 
@@ -1258,16 +1201,16 @@
         function updateGenerateButtonState() {
             if (!dbNames || !isProvincesLoadedFromFirebase) {
                 btnGenerate.disabled = true;
-                btnGenerate.innerText = "⏳ Memuat Database...";
+                btnGenerate.innerText = "Memuat Database";
                 return;
             }
             if (preparedWilayahQueue.length === 0 && isPreloadingWilayah) {
                 btnGenerate.disabled = true;
-                btnGenerate.innerText = "⏳ Menyiapkan Wilayah Aktif...";
+                btnGenerate.innerText = "Menyiapkan Wilayah Aktif";
                 return;
             }
             btnGenerate.disabled = false;
-            btnGenerate.innerText = "🎲 Buat & Salin Data Otomatis";
+            btnGenerate.innerText = "Buat & Salin Data Otomatis";
             if (!resultArea.value) {
                 resultArea.placeholder = "Klik tombol di bawah untuk membuat data acak...";
             }
@@ -1351,13 +1294,13 @@
             });
             
             if (newActive.length === 0) {
-                tampilkanToast("⚠️ Minimal sisakan 1 provinsi aktif!");
+                tampilkanToast("Minimal sisakan 1 provinsi aktif");
                 return;
             }
             
             const btnSave = document.getElementById("btnSaveAddressSettings");
             const originalText = btnSave.innerText;
-            btnSave.innerText = "⏳ Menyimpan...";
+            btnSave.innerText = "Menyimpan";
             btnSave.disabled = true;
 
             activeProvinces = [...newActive];
@@ -1374,9 +1317,9 @@
             
             activeProvincesRef.set(newActive).then(() => {
                 closeAddressSettingsModal();
-                tampilkanToast("✅ Tersinkronisasi ke 15 HP!");
+                tampilkanToast("Tersinkronisasi ke 15 HP");
             }).catch(e => {
-                tampilkanToast("❌ Gagal menyimpan ke server.");
+                tampilkanToast("Gagal menyimpan ke server");
             }).finally(() => {
                 btnSave.innerText = originalText;
                 btnSave.disabled = false;
@@ -1390,7 +1333,7 @@
             } else {
                 dbNames = null;
                 btnGenerate.disabled = true;
-                btnGenerate.innerText = "⚠️ Database Kosong";
+                btnGenerate.innerText = "Database Kosong";
                 resultArea.placeholder = "Data alamat belum dimasukkan ke Firebase.";
             }
         });
@@ -1523,8 +1466,6 @@
             return `${namaLengkap}, ${namaJalan} No. ${nomorRumah}${namaGang}, ${patokan}, ${wilayah.kecFinal}, ${wilayah.kotaFinal}, ${wilayah.provFinal}`;
         }
 
-        // Metode post-validation: biarkan hasil keluar dulu apa adanya, cek provinsi dari hasil akhir,
-        // dan otomatis generate ulang jika provinsi tidak aktif hingga lolos sebelum menyalin ke clipboard.
         async function generateCompleteData() {
             if (!dbNames || !isProvincesLoadedFromFirebase) {
                 return tampilkanToast("Menunggu sinkronisasi data Firebase...");
@@ -1532,7 +1473,7 @@
 
             try {
                 btnGenerate.disabled = true;
-                btnGenerate.innerText = "⏳ Memproses...";
+                btnGenerate.innerText = "Memproses";
 
                 let stringFinal = "";
                 let provTerdeteksi = "";
@@ -1547,20 +1488,17 @@
                     }
                     if (!wilayah) continue;
 
-                    // Tampilkan hasil keluar terlebih dahulu apa adanya
                     stringFinal = rakitStringAlamat(wilayah);
                     resultArea.value = stringFinal;
 
-                    // Validasi post-output: periksa provinsi langsung dari teks hasil yang keluar
                     provTerdeteksi = ekstrakProvinsiDariAlamat(stringFinal);
 
                     if (provTerdeteksi && isProvinceAllowed(provTerdeteksi, activeProvinces)) {
-                        break; // Lolos validasi provinsi aktif
+                        break;
                     }
 
-                    // Jika provinsi yang keluar termasuk yang dinonaktifkan, bersihkan antrean usang dan ulangi otomatis
                     preparedWilayahQueue = [];
-                    btnGenerate.innerText = "🔄 Mencocokkan Provinsi Aktif...";
+                    btnGenerate.innerText = "Mencocokkan Provinsi Aktif";
                 }
 
                 if (!stringFinal || !isProvinceAllowed(provTerdeteksi, activeProvinces)) {
@@ -1570,14 +1508,13 @@
                 lastGeneratedProvince = provTerdeteksi;
                 resultArea.value = stringFinal;
 
-                // Proses salin pada clipboard baru bekerja setelah hasil akhir sesuai provinsi aktif
                 salinTeksAkurat(stringFinal);
-                tampilkanToast(`✅ Disalin (${toTitleCase(provTerdeteksi)})!`);
+                tampilkanToast(`Disalin (${toTitleCase(provTerdeteksi)})`);
                 preloadWilayahQueue();
             } catch (error) {
                 resultArea.value = "Gagal mengambil data wilayah sesuai filter provinsi aktif. Coba lagi.";
                 lastGeneratedProvince = null;
-                tampilkanToast("❌ Gagal memproses data");
+                tampilkanToast("Gagal memproses data");
             } finally {
                 updateGenerateButtonState();
             }
@@ -1589,27 +1526,26 @@
             if (resultArea.value && !resultArea.value.startsWith("Gagal mengambil")) {
                 const provSaatIni = ekstrakProvinsiDariAlamat(resultArea.value);
                 if (!isProvinceAllowed(provSaatIni, activeProvinces)) {
-                    tampilkanToast("⚠️ Provinsi pada layar sudah dinonaktifkan, membuat ulang...");
+                    tampilkanToast("Provinsi pada layar sudah dinonaktifkan, membuat ulang");
                     generateCompleteData();
                     return;
                 }
                 salinTeksAkurat(resultArea.value);
-                tampilkanToast("✅ Alamat di layar disalin ulang!");
+                tampilkanToast("Alamat di layar disalin ulang");
             }
         });
 
-        // ================= LOGIKA PRODUK AFFILIATE (TAMPILAN UTAMA) =================
-        let productsRef, flagRef, checkRef, usedLinksRef;
+        // ================= LOGIKA DIRECT LINK & PRODUK AFFILIATE =================
+        let productsRef, flagRef, checkRef, directLinkRef;
+        let currentDirectLink = localStorage.getItem('shopee_custom_direct_link') || '';
         
         const productList = document.getElementById('productList');
         const statusDiv = document.getElementById('status');
-        const btnRandomProduct = document.getElementById('btnRandomProduct');
         
         let allAffiliateLinks = []; 
         let groupedProducts = []; 
         let flaggedMap = new Map(); 
         let checkedMap = new Map(); 
-        let usedLinksObj = {}; 
         
         let pendingFlagId = null;
         let pendingFlagTimer = null;
@@ -1638,25 +1574,56 @@
             }
 
             if (url && url.toLowerCase().startsWith("http")) {
-                tampilkanToast("🔗 Membuka tautan produk...");
+                tampilkanToast("Membuka tautan produk");
                 setTimeout(() => {
                     window.location.href = url;
                 }, 120);
             } else {
-                tampilkanToast("⚠️ Tautan produk tidak valid");
+                tampilkanToast("Tautan produk tidak valid");
             }
         }
+
+        window.editDirectLink = function() {
+            const inputUrl = prompt("Masukkan Direct Link baru (Contoh: https://shp.ee/...):", currentDirectLink);
+            if (inputUrl === null) return;
+            const trimmed = inputUrl.trim();
+            if (trimmed && !trimmed.toLowerCase().startsWith("http")) {
+                return tampilkanToast("Link harus diawali http:// atau https://");
+            }
+            currentDirectLink = trimmed;
+            localStorage.setItem('shopee_custom_direct_link', currentDirectLink);
+            if (directLinkRef) {
+                directLinkRef.set(currentDirectLink);
+            }
+            tampilkanToast(currentDirectLink ? "Direct Link disimpan" : "Direct Link dikosongkan");
+        };
+
+        window.handleDirectLinkClick = function(btnElement) {
+            if (!currentDirectLink) {
+                tampilkanToast("Direct Link belum diatur, silakan isi link");
+                editDirectLink();
+                return;
+            }
+            bukaTautanAffiliate(currentDirectLink, btnElement);
+        };
         
         function initProductsSync() {
             if(productsRef) productsRef.off();
             if(flagRef) flagRef.off();
             if(checkRef) checkRef.off();
-            if(usedLinksRef) usedLinksRef.off();
+            if(directLinkRef) directLinkRef.off();
 
             productsRef = db.ref(`shopee_affiliate/${activeProductsNode}`);
             flagRef = db.ref(`shopee_affiliate/products_db_flagged_links`);
             checkRef = db.ref(`shopee_affiliate/products_db_checked_links`);
-            usedLinksRef = db.ref(`shopee_affiliate/products_db_used_links`);
+            directLinkRef = db.ref(`shopee_affiliate/direct_link`);
+
+            directLinkRef.on('value', snap => {
+                if (snap.exists() && typeof snap.val() === 'string') {
+                    currentDirectLink = snap.val();
+                    localStorage.setItem('shopee_custom_direct_link', currentDirectLink);
+                }
+            });
 
             statusDiv.style.display = 'block';
             statusDiv.innerText = `Memuat data (${activeProductsName}) ...`;
@@ -1674,21 +1641,16 @@
                     });
                 });
 
-                if (allAffiliateLinks.length > 0) {
-                    btnRandomProduct.disabled = false;
-                } else {
-                    btnRandomProduct.disabled = true;
+                if (allAffiliateLinks.length === 0) {
                     statusDiv.style.display = 'block';
                     statusDiv.innerText = 'Database kosong. Silakan kelola produk.';
                 }
 
                 renderColumns();
-                updateProgressBar(); 
             });
 
             listenToFlags();
             listenToChecks();
-            listenToProgress();
         }
 
         function listenToFlags() {
@@ -1703,7 +1665,6 @@
                 if(document.getElementById('editorModal').classList.contains('hidden') === false) {
                     renderEditorUI(); 
                 }
-                updateProgressBar(); 
             });
         }
 
@@ -1725,12 +1686,12 @@
         // Konfirmasi 2x Tap untuk Checkbox
         window.toggleCheck = function(linkId, isCurrentlyChecked) {
             if (flaggedMap.has(linkId)) {
-                return tampilkanToast("⚠️ Produk sedang diblokir!");
+                return tampilkanToast("Produk sedang diblokir");
             }
 
             if (pendingCheckId !== linkId) {
                 pendingCheckId = linkId;
-                tampilkanToast(isCurrentlyChecked ? "☑️ Ketuk sekali lagi untuk menghapus centang!" : "☑️ Ketuk sekali lagi untuk mencentang produk!");
+                tampilkanToast(isCurrentlyChecked ? "Ketuk sekali lagi untuk menghapus centang" : "Ketuk sekali lagi untuk mencentang produk");
                 renderColumns();
                 
                 if (pendingCheckTimer) clearTimeout(pendingCheckTimer);
@@ -1777,7 +1738,7 @@
                     }
                     newData[foundSIdx].products.splice(insertIndex, 0, prodToMove);
                     productsRef.set(newData);
-                    tampilkanToast("✅ Centang dihapus!");
+                    tampilkanToast("Centang dihapus");
                 } else {
                     checkRef.child(linkId).set(Date.now());
                     let insertIndex = 0;
@@ -1789,7 +1750,7 @@
                     }
                     newData[foundSIdx].products.splice(insertIndex, 0, prodToMove);
                     productsRef.set(newData);
-                    tampilkanToast("✅ Produk dicentang & dipindah ke bawah aktif!");
+                    tampilkanToast("Produk dicentang & dipindah ke bawah aktif");
                 }
             }
         }
@@ -1798,7 +1759,7 @@
             if(!isCurrentlyFlagged) {
                 if (pendingFlagId !== linkId) {
                     pendingFlagId = linkId;
-                    tampilkanToast("⚠️ Ketuk tombol silang sekali lagi untuk memblokir!");
+                    tampilkanToast("Ketuk tombol silang sekali lagi untuk memblokir");
                     renderColumns();
                     
                     if (pendingFlagTimer) clearTimeout(pendingFlagTimer);
@@ -1873,7 +1834,7 @@
                 columnLi.innerHTML = `
                     <div class="column-header">
                         <div class="column-number" title="${group.name}">${group.name}</div>
-                        <button class="btn-open-column" onclick="salinAcakDariGrup(${index})">🔗 BUKA ACAK</button>
+                        <button class="btn-open-column" onclick="salinAcakDariGrup(${index})">BUKA ACAK</button>
                     </div>
                 `;
 
@@ -1924,7 +1885,7 @@
                         }
 
                         let btnClass = isFlagged ? (isOver24h ? "btn-product-link flagged-green" : "btn-product-link flagged") : (isChecked ? "btn-product-link checked-item" : "btn-product-link");
-                        let clickEvent = isFlagged ? "tampilkanToast('❌ Produk ini diblokir/habis!')" : `bukaTautanAffiliate('${prod.link}', this)`;
+                        let clickEvent = isFlagged ? "tampilkanToast('Produk ini diblokir atau habis')" : `bukaTautanAffiliate('${prod.link}', this)`;
                         
                         let flagBtnClass = isFlagged ? "btn-flag active" : (isPendingFlag ? "btn-flag pending" : "btn-flag");
                         let checkBtnClass = isPendingCheck ? "btn-check pending" : (isChecked ? "btn-check active" : "btn-check");
@@ -1932,7 +1893,7 @@
                         let timeColor = isOver24h ? "#059669" : "var(--danger-red)";
                         let timeHtml = (isFlagged && displayTime !== '') ? `<div class="flagged-time-badge" style="color: ${timeColor};">${displayTime}</div>` : '';
 
-                        let checkIcon = isChecked ? '✔' : (isPendingCheck ? '✔' : '');
+                        let checkIcon = isChecked ? 'V' : (isPendingCheck ? 'V' : '');
 
                         prodDiv.innerHTML = `
                             <button class="${btnClass}" style="background-color: ${isFlagged ? '' : colorBg};" onclick="${clickEvent}" ontouchstart="this.classList.add('touch-active')" ontouchend="setTimeout(()=>this.classList.remove('touch-active'),140)" ontouchcancel="this.classList.remove('touch-active')">
@@ -1940,7 +1901,7 @@
                                 ${displayPrice ? `<div class="product-price">${displayPrice}</div>` : ''}
                                 ${timeHtml}
                             </button>
-                            <button class="${flagBtnClass}" onclick="toggleFlag('${linkKey}', ${isFlagged})" title="${isFlagged ? 'Buka Blokir' : 'Blokir Produk'}">${isFlagged ? '❌' : '✖'}</button>
+                            <button class="${flagBtnClass}" onclick="toggleFlag('${linkKey}', ${isFlagged})" title="${isFlagged ? 'Buka Blokir' : 'Blokir Produk'}">X</button>
                             <button class="${checkBtnClass}" onclick="toggleCheck('${linkKey}', ${isChecked})" title="${isChecked ? 'Hapus Centang (Tap 2x)' : 'Centang Produk (Tap 2x)'}">${checkIcon}</button>
                         `;
 
@@ -1958,16 +1919,16 @@
                         let toggleBtn = document.createElement('button');
                         let isExpanded = !!expandedMainStores[index];
                         toggleBtn.className = 'btn-toggle-more';
-                        toggleBtn.innerHTML = isExpanded ? '<i class="fas fa-chevron-up"></i> Tutup' : `<i class="fas fa-chevron-down"></i> +${sortedProducts.length - 5} Lainnya`;
+                        toggleBtn.innerHTML = isExpanded ? 'Tutup' : `+${sortedProducts.length - 5} Lainnya`;
                         
                         toggleBtn.onclick = () => {
                             expandedMainStores[index] = !expandedMainStores[index];
                             if (expandedMainStores[index]) {
                                 hiddenContainer.style.display = 'block';
-                                toggleBtn.innerHTML = '<i class="fas fa-chevron-up"></i> Tutup';
+                                toggleBtn.innerHTML = 'Tutup';
                             } else {
                                 hiddenContainer.style.display = 'none';
-                                toggleBtn.innerHTML = `<i class="fas fa-chevron-down"></i> +${sortedProducts.length - 5} Lainnya`;
+                                toggleBtn.innerHTML = `+${sortedProducts.length - 5} Lainnya`;
                             }
                         };
                         columnLi.appendChild(toggleBtn);
@@ -1992,78 +1953,11 @@
             const group = groupedProducts[groupIndex];
             if (group && group.products.length > 0) {
                 let activeProds = group.products.filter(p => !flaggedMap.has(encodeFirebaseKey(p.link)));
-                if(activeProds.length === 0) return tampilkanToast("Semua produk habis/diblokir!");
+                if(activeProds.length === 0) return tampilkanToast("Semua produk habis atau diblokir");
                 const randomItem = activeProds[Math.floor(Math.random() * activeProds.length)];
                 bukaTautanAffiliate(randomItem.link);
             }
         };
-
-        function updateProgressBar() {
-            let activeLinksTotal = allAffiliateLinks.filter(prod => !flaggedMap.has(prod.id)).length;
-            if (activeLinksTotal === 0) activeLinksTotal = 1; 
-
-            let usedCount = 0;
-            allAffiliateLinks.forEach(prod => {
-                if (!flaggedMap.has(prod.id) && usedLinksObj[prod.id]) {
-                    usedCount++;
-                }
-            });
-
-            let sisa = activeLinksTotal - usedCount;
-            if(sisa < 0) sisa = 0;
-            
-            let percentage = (sisa / activeLinksTotal) * 100;
-            document.getElementById('progressBar').style.width = percentage + '%';
-            document.getElementById('progressText').innerText = `${sisa} / ${activeLinksTotal} Link Aktif (${activeProductsName})`;
-        }
-
-        function listenToProgress() {
-            usedLinksRef.on('value', snap => {
-                usedLinksObj = snap.val() || {};
-                updateProgressBar();
-            });
-        }
-
-        btnRandomProduct.addEventListener('click', () => {
-            if (allAffiliateLinks.length === 0) return;
-
-            btnRandomProduct.disabled = true; 
-            const originalText = btnRandomProduct.innerHTML;
-            btnRandomProduct.innerText = "⏳ Sinkronisasi...";
-
-            let validProds = allAffiliateLinks.filter(p => !flaggedMap.has(p.id));
-
-            if(validProds.length === 0) {
-                tampilkanToast("Semua produk ditandai habis atau error!");
-                btnRandomProduct.disabled = false; btnRandomProduct.innerHTML = originalText; return;
-            }
-
-            usedLinksRef.transaction((currentUsed) => {
-                let used = currentUsed || {};
-                let availableProds = validProds.filter(p => !used[p.id]);
-
-                if (availableProds.length === 0) {
-                    used = {}; 
-                    availableProds = validProds; 
-                }
-
-                let randomIndex = Math.floor(Math.random() * availableProds.length);
-                let pickedProd = availableProds[randomIndex];
-
-                used[pickedProd.id] = true;
-                used['_lastPickedLink'] = pickedProd.link;
-
-                return used;
-
-            }, (error, committed, snapshot) => {
-                btnRandomProduct.disabled = false; btnRandomProduct.innerHTML = originalText;
-                if (error) tampilkanToast("❌ Gagal sinkronisasi antar HP");
-                else if (committed) {
-                    let data = snapshot.val();
-                    if (data && data._lastPickedLink) bukaTautanAffiliate(data._lastPickedLink);
-                }
-            });
-        });
 
         // ================= EDITOR VISUAL (DENGAN KUNCI 1 SWIPE = 1 TOKO) =================
         let editorData = [];
@@ -2216,7 +2110,7 @@
                         let timeColorEditor = isOver24h ? "var(--success-green)" : "var(--danger-red)";
                         let timeHtmlEditor = (isFlagged && displayTime !== '') ? ` <span style="font-size: 10px; color: ${timeColorEditor}; font-weight: 800;">(${displayTime})</span>` : '';
 
-                        let flagBadge = isFlagged ? `<span style="background: var(--danger-red); color: white; padding: 2px 5px; border-radius: 4px; font-size: 9px; font-weight: bold; margin-left: 4px;">DIBLOKIR</span>${timeHtmlEditor}` : (isChecked ? `<span style="background: var(--success-green); color: white; padding: 2px 5px; border-radius: 4px; font-size: 9px; font-weight: bold; margin-left: 4px;">✔ DICENTANG</span>` : '');
+                        let flagBadge = isFlagged ? `<span style="background: var(--danger-red); color: white; padding: 2px 5px; border-radius: 4px; font-size: 9px; font-weight: bold; margin-left: 4px;">DIBLOKIR</span>${timeHtmlEditor}` : (isChecked ? `<span style="background: var(--success-green); color: white; padding: 2px 5px; border-radius: 4px; font-size: 9px; font-weight: bold; margin-left: 4px;">DICENTANG</span>` : '');
 
                         let prodHtml = `
                         <div id="editor-prod-${sIdx}-${pIdx}" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; background: ${originalBgColor}; padding: 8px 10px; border-radius: 8px; border: 1px solid ${borderColor}; transition: background-color 0.4s ease-out;">
@@ -2225,11 +2119,11 @@
                                 <span style="${linkStyle} font-size: 10px;">${p.link}</span>
                             </div>
                             <div style="display: flex; gap: 4px; justify-content: flex-end; flex-shrink: 0;">
-                                <button class="editor-btn" onclick="moveProductUp(${sIdx}, ${pIdx})" ${pIdx === 0 ? 'disabled style="opacity:0.3"' : ''}>⬆️</button>
-                                <button class="editor-btn" onclick="moveProductDown(${sIdx}, ${pIdx})" ${pIdx === store.products.length - 1 ? 'disabled style="opacity:0.3"' : ''}>⬇️</button>
-                                <button class="editor-btn" onclick="copyProduct(${sIdx}, ${pIdx})" title="Salin Produk">📑</button>
-                                <button class="editor-btn" onclick="editProduct(${sIdx}, ${pIdx})">✏️</button>
-                                <button class="editor-btn" onclick="deleteProduct(${sIdx}, ${pIdx})">🗑️</button>
+                                <button class="editor-btn" onclick="moveProductUp(${sIdx}, ${pIdx})" ${pIdx === 0 ? 'disabled style="opacity:0.3"' : ''}>Naik</button>
+                                <button class="editor-btn" onclick="moveProductDown(${sIdx}, ${pIdx})" ${pIdx === store.products.length - 1 ? 'disabled style="opacity:0.3"' : ''}>Turun</button>
+                                <button class="editor-btn" onclick="copyProduct(${sIdx}, ${pIdx})" title="Salin Produk">Salin</button>
+                                <button class="editor-btn" onclick="editProduct(${sIdx}, ${pIdx})">Edit</button>
+                                <button class="editor-btn" onclick="deleteProduct(${sIdx}, ${pIdx})">Hapus</button>
                             </div>
                         </div>`;
 
@@ -2244,7 +2138,7 @@
                     if (hasHidden) {
                         let isExpanded = !!expandedStores[sIdx];
                         let displayStyle = isExpanded ? 'block' : 'none';
-                        let btnText = isExpanded ? '<i class="fas fa-chevron-up"></i> Sembunyikan' : `<i class="fas fa-chevron-down"></i> Tampilkan ${store.products.length - 5} Produk Lainnya`;
+                        let btnText = isExpanded ? 'Sembunyikan' : `Tampilkan ${store.products.length - 5} Produk Lainnya`;
 
                         productsHtml += `
                             <div id="hidden-prods-${sIdx}" style="display: ${displayStyle};">
@@ -2267,8 +2161,8 @@
                             <span style="font-size: 11px; color: var(--text-muted); margin-left: 6px;">(${sIdx + 1}/${editorData.length})</span>
                         </div>
                         <div style="display: flex; gap: 4px;">
-                            <button class="editor-btn" onclick="editStoreName(${sIdx})">✏️ Nama</button>
-                            <button class="editor-btn" style="color: var(--danger-red);" onclick="deleteStore(${sIdx})">🗑️ Hapus</button>
+                            <button class="editor-btn" onclick="editStoreName(${sIdx})">Nama</button>
+                            <button class="editor-btn" style="color: var(--danger-red);" onclick="deleteStore(${sIdx})">Hapus</button>
                         </div>
                     </div>
                     <div id="editor-store-list-${sIdx}" style="padding-right: 2px; margin-bottom: 10px; overflow-y: auto; flex: 1;">
@@ -2284,7 +2178,6 @@
             addStoreCard.style.cssText = 'display: flex; flex-direction: column; justify-content: center; align-items: center; border: 2px dashed var(--border-color); cursor: pointer;';
             addStoreCard.onclick = addStore; 
             addStoreCard.innerHTML = `
-                <i class="fas fa-plus-circle" style="font-size: 40px; color: var(--success-green); margin-bottom: 10px;"></i>
                 <div style="font-weight: 800; color: var(--success-green); font-size: 15px;">Buat Toko Baru</div>
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px; text-align: center;">Akan ditambahkan ke urutan paling kanan.</div>
             `;
@@ -2333,10 +2226,10 @@
             const btn = document.getElementById(`btn-toggle-prods-${sIdx}`);
             if (expandedStores[sIdx]) {
                 hiddenDiv.style.display = 'block';
-                btn.innerHTML = '<i class="fas fa-chevron-up"></i> Sembunyikan';
+                btn.innerHTML = 'Sembunyikan';
             } else {
                 hiddenDiv.style.display = 'none';
-                btn.innerHTML = `<i class="fas fa-chevron-down"></i> Tampilkan ${hiddenCount} Produk Lainnya`;
+                btn.innerHTML = `Tampilkan ${hiddenCount} Produk Lainnya`;
             }
         }
 
@@ -2436,7 +2329,7 @@
             if(editorData[sIdx].products.length > 5) expandedStores[sIdx] = true;
 
             renderEditorUI(sIdx, insertIndex);
-            tampilkanToast("✅ Produk berhasil diduplikat!");
+            tampilkanToast("Produk berhasil diduplikat");
         }
 
         window.editProduct = function(sIdx, pIdx) {
@@ -2467,10 +2360,10 @@
             editorData.forEach(store => { if (!store.products) store.products = []; });
             
             productsRef.set(editorData).then(() => {
-                tampilkanToast("✅ Database berhasil disimpan & tersinkronisasi!");
+                tampilkanToast("Database berhasil disimpan & tersinkronisasi");
                 closeEditorModal();
             }).catch(e => {
-                tampilkanToast("❌ Gagal menyimpan database.");
+                tampilkanToast("Gagal menyimpan database");
             });
         }
 
