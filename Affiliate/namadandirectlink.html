@@ -1216,6 +1216,7 @@
         let isProvincesLoadedFromFirebase = false;
         let dbNames = null;
         let lastGeneratedProvince = null;
+        let lastGeneratedAddressText = "";
 
         let cachedAllProvinces = null;
         const cachedKabupatenMap = {};
@@ -1242,10 +1243,16 @@
             return allowedList.some(target => normalizeProvinceName(target) === normProv);
         }
 
+        // Ekstrak provinsi dari format alamat (memperhitungkan nomor HP 08xxx di bagian paling belakang)
         function ekstrakProvinsiDariAlamat(alamatStr) {
             if (!alamatStr) return "";
-            const parts = String(alamatStr).split(',');
-            const lastPart = parts[parts.length - 1] || "";
+            const parts = String(alamatStr).split(',').map(s => s.trim()).filter(Boolean);
+            if (parts.length === 0) return "";
+            const lastPart = parts[parts.length - 1];
+            // Jika bagian terakhir adalah nomor HP (08xxx), ambil segmen sebelumnya sebagai provinsi
+            if (/^08\d{7,12}$/.test(lastPart) && parts.length >= 2) {
+                return normalizeProvinceName(parts[parts.length - 2]);
+            }
             return normalizeProvinceName(lastPart);
         }
 
@@ -1294,6 +1301,7 @@
             if (lastGeneratedProvince && !isProvinceAllowed(lastGeneratedProvince, activeProvinces)) {
                 resultArea.value = "";
                 lastGeneratedProvince = null;
+                lastGeneratedAddressText = "";
                 resultArea.placeholder = "Filter wilayah diperbarui. Klik tombol untuk membuat alamat baru...";
             }
 
@@ -1368,6 +1376,7 @@
             if (lastGeneratedProvince && !isProvinceAllowed(lastGeneratedProvince, activeProvinces)) {
                 resultArea.value = "";
                 lastGeneratedProvince = null;
+                lastGeneratedAddressText = "";
                 resultArea.placeholder = "Filter wilayah diperbarui. Klik tombol untuk membuat alamat baru...";
             }
             preloadWilayahQueue();
@@ -1421,6 +1430,25 @@
                 guard++;
             }
             return `${firstName} ${lastName}`;
+        }
+
+        // Generator nomor telepon acak otomatis format 08xxx (11 - 12 digit)
+        function generateRandomPhone08() {
+            const prefixes = [
+                "0811", "0812", "0813", "0814", "0815", "0816", "0817", "0818", "0819",
+                "0821", "0822", "0823",
+                "0851", "0852", "0853", "0855", "0856", "0857", "0858",
+                "0877", "0878",
+                "0881", "0882", "0883", "0884", "0885", "0886", "0887", "0888", "0889",
+                "0895", "0896", "0897", "0898", "0899"
+            ];
+            const prefix = getRandomItem(prefixes);
+            const remainingLength = Math.floor(Math.random() * 2) + 7; // 7 atau 8 digit tambahan -> total 11 atau 12 digit
+            let suffix = "";
+            for (let i = 0; i < remainingLength; i++) {
+                suffix += Math.floor(Math.random() * 10);
+            }
+            return `${prefix}${suffix}`;
         }
 
         async function fetchSingleValidWilayah(expectedVersion) {
@@ -1519,12 +1547,13 @@
             if (Math.random() > 0.7) nomorRumah += ["A", "B", "C"][Math.floor(Math.random() * 3)];
             let namaGang = Math.random() > 0.5 ? `, ${getRandomItem(dbNames.daftarGang || ["Gg. 1"])}` : "";
             const patokan = getRandomItem(dbNames.daftarPatokan || ["Depan SPBU"]);
+            const nomorTelepon = generateRandomPhone08();
 
-            return `${namaLengkap}, ${namaJalan} No. ${nomorRumah}${namaGang}, ${patokan}, ${wilayah.kecFinal}, ${wilayah.kotaFinal}, ${wilayah.provFinal}`;
+            return `${namaLengkap}, ${namaJalan} No. ${nomorRumah}${namaGang}, ${patokan}, ${wilayah.kecFinal}, ${wilayah.kotaFinal}, ${wilayah.provFinal}, ${nomorTelepon}`;
         }
 
-        // Metode post-validation: biarkan hasil keluar dulu apa adanya, cek provinsi dari hasil akhir,
-        // dan otomatis generate ulang jika provinsi tidak aktif hingga lolos sebelum menyalin ke clipboard.
+        // Validasi wilayah aktif dilakukan sebelum menetapkan hasil akhir & menyalin ke clipboard,
+        // sehingga teks yang tampil di kotak dan teks yang disalin ke clipboard 100% identik.
         async function generateCompleteData() {
             if (!dbNames || !isProvincesLoadedFromFirebase) {
                 return tampilkanToast("Menunggu sinkronisasi data Firebase...");
@@ -1534,49 +1563,54 @@
                 btnGenerate.disabled = true;
                 btnGenerate.innerText = "⏳ Memproses...";
 
-                let stringFinal = "";
-                let provTerdeteksi = "";
+                let wilayahTervalidasi = null;
                 let percobaan = 0;
                 const maxPercobaan = 15;
 
                 while (percobaan < maxPercobaan) {
                     percobaan++;
-                    let wilayah = ambilWilayahSiapPakai();
-                    if (!wilayah) {
-                        wilayah = await fetchSingleValidWilayah(wilayahConfigVersion);
+                    let kandidatWilayah = ambilWilayahSiapPakai();
+                    if (!kandidatWilayah) {
+                        kandidatWilayah = await fetchSingleValidWilayah(wilayahConfigVersion);
                     }
-                    if (!wilayah) continue;
+                    if (!kandidatWilayah) continue;
 
-                    // Tampilkan hasil keluar terlebih dahulu apa adanya
-                    stringFinal = rakitStringAlamat(wilayah);
-                    resultArea.value = stringFinal;
-
-                    // Validasi post-output: periksa provinsi langsung dari teks hasil yang keluar
-                    provTerdeteksi = ekstrakProvinsiDariAlamat(stringFinal);
-
-                    if (provTerdeteksi && isProvinceAllowed(provTerdeteksi, activeProvinces)) {
-                        break; // Lolos validasi provinsi aktif
+                    // Pastikan wilayah sesuai dengan daftar provinsi aktif saat ini
+                    if (isProvinceAllowed(kandidatWilayah.provRaw, activeProvinces)) {
+                        wilayahTervalidasi = kandidatWilayah;
+                        break;
                     }
 
-                    // Jika provinsi yang keluar termasuk yang dinonaktifkan, bersihkan antrean usang dan ulangi otomatis
+                    // Jika tidak sesuai, bersihkan antrean usang dan ulangi otomatis
                     preparedWilayahQueue = [];
                     btnGenerate.innerText = "🔄 Mencocokkan Provinsi Aktif...";
                 }
 
-                if (!stringFinal || !isProvinceAllowed(provTerdeteksi, activeProvinces)) {
+                if (!wilayahTervalidasi || !isProvinceAllowed(wilayahTervalidasi.provRaw, activeProvinces)) {
                     throw new Error("Gagal mendapatkan wilayah yang sesuai filter provinsi aktif.");
                 }
 
+                // Rakit satu sumber string final setelah wilayah dipastikan valid
+                const stringFinal = rakitStringAlamat(wilayahTervalidasi);
+                const provTerdeteksi = ekstrakProvinsiDariAlamat(stringFinal);
+
+                // Verifikasi ganda pada hasil akhir sebelum menyalin ke clipboard
+                if (!provTerdeteksi || !isProvinceAllowed(provTerdeteksi, activeProvinces)) {
+                    throw new Error("Validasi ulang provinsi gagal.");
+                }
+
                 lastGeneratedProvince = provTerdeteksi;
+                lastGeneratedAddressText = stringFinal;
                 resultArea.value = stringFinal;
 
-                // Proses salin pada clipboard baru bekerja setelah hasil akhir sesuai provinsi aktif
+                // Salin string final yang sama persis dengan yang ditampilkan di resultArea
                 salinTeksAkurat(stringFinal);
                 tampilkanToast(`✅ Disalin (${toTitleCase(provTerdeteksi)})!`);
                 preloadWilayahQueue();
             } catch (error) {
                 resultArea.value = "Gagal mengambil data wilayah sesuai filter provinsi aktif. Coba lagi.";
                 lastGeneratedProvince = null;
+                lastGeneratedAddressText = "";
                 tampilkanToast("❌ Gagal memproses data");
             } finally {
                 updateGenerateButtonState();
@@ -1586,14 +1620,15 @@
         btnGenerate.addEventListener("click", generateCompleteData);
 
         resultArea.addEventListener("click", () => {
-            if (resultArea.value && !resultArea.value.startsWith("Gagal mengambil")) {
-                const provSaatIni = ekstrakProvinsiDariAlamat(resultArea.value);
+            const teksLayar = resultArea.value;
+            if (teksLayar && !teksLayar.startsWith("Gagal mengambil")) {
+                const provSaatIni = ekstrakProvinsiDariAlamat(teksLayar);
                 if (!isProvinceAllowed(provSaatIni, activeProvinces)) {
                     tampilkanToast("⚠️ Provinsi pada layar sudah dinonaktifkan, membuat ulang...");
                     generateCompleteData();
                     return;
                 }
-                salinTeksAkurat(resultArea.value);
+                salinTeksAkurat(teksLayar);
                 tampilkanToast("✅ Alamat di layar disalin ulang!");
             }
         });
@@ -1630,21 +1665,49 @@
             return 0;
         }
 
-        // Direct link saja tanpa menyalin alamat link produk ke clipboard
+        // Membuka tautan produk secara langsung ke aplikasi Shopee tanpa jeda setTimeout
         function bukaTautanAffiliate(url, btnElement = null) {
             if (btnElement) {
                 btnElement.classList.add('touch-active');
                 setTimeout(() => btnElement.classList.remove('touch-active'), 140);
             }
 
-            if (url && url.toLowerCase().startsWith("http")) {
-                tampilkanToast("🔗 Membuka tautan produk...");
-                setTimeout(() => {
-                    window.location.href = url;
-                }, 120);
-            } else {
+            if (!url || !url.toLowerCase().startsWith("http")) {
                 tampilkanToast("⚠️ Tautan produk tidak valid");
+                return;
             }
+
+            tampilkanToast("🔗 Membuka aplikasi Shopee...");
+
+            const cleanUrl = url.trim();
+            const isAndroid = /Android/i.test(navigator.userAgent);
+
+            try {
+                const parsed = new URL(cleanUrl);
+                const host = parsed.hostname.toLowerCase();
+
+                // Pada Android, arahkan domain utama shopee.co.id langsung via Android Intent ke paket com.shopee.id
+                // agar tidak nyangkut di browser, dengan fallback otomatis ke URL asli jika app belum terpasang.
+                if (isAndroid && (host === 'shopee.co.id' || host.endsWith('.shopee.co.id'))) {
+                    const pathAndQuery = parsed.host + parsed.pathname + parsed.search + parsed.hash;
+                    const intentUrl = `intent://${pathAndQuery}#Intent;scheme=https;package=com.shopee.id;S.browser_fallback_url=${encodeURIComponent(cleanUrl)};end`;
+                    window.location.href = intentUrl;
+                    return;
+                }
+            } catch (e) {
+                // Abaikan error parsing URL dan lanjutkan ke pembukaan tautan standar
+            }
+
+            // Untuk shortlink (shp.ee, s.shopee.co.id) dan perangkat iOS/Desktop,
+            // gunakan klik anchor langsung pada user gesture agar App Links / Universal Links Shopee segera menangkapnya
+            const anchor = document.createElement('a');
+            anchor.href = cleanUrl;
+            anchor.target = '_blank';
+            anchor.rel = 'noopener noreferrer';
+            anchor.style.display = 'none';
+            document.body.appendChild(anchor);
+            anchor.click();
+            document.body.removeChild(anchor);
         }
         
         function initProductsSync() {
