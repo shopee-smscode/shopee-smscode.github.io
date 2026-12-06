@@ -87,12 +87,27 @@
       padding-bottom: 5px;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
+      gap: 6px;
     }
     .header-title {
       font-size: 14px;
       font-weight: 800;
       color: var(--accent);
       letter-spacing: 0.6px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dev-badge {
+      font-size: 9.5px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      color: var(--blue);
+      font-weight: 700;
     }
     .db-badge {
       font-size: 10px;
@@ -708,7 +723,10 @@
     <!-- 1. Header -->
     <div class="header">
       <div class="header-title">IP RECORD DAN VALIDATOR</div>
-      <div id="db-status" class="db-badge">MENGHUBUNGKAN...</div>
+      <div class="header-right">
+        <div id="device-badge" class="dev-badge" title="ID unik perangkat ini">DEV: -</div>
+        <div id="db-status" class="db-badge">MENGHUBUNGKAN...</div>
+      </div>
     </div>
 
     <!-- 2. Banner Status -->
@@ -753,11 +771,11 @@
         </div>
       </div>
 
-      <!-- Kartu IP Sebelumnya + Tombol Blokir -->
+      <!-- Kartu IP Sebelumnya (Khusus Device Ini) + Tombol Blokir -->
       <div class="card">
         <div>
           <div class="card-top">
-            <span class="card-label">IP SEBELUMNYA</span>
+            <span class="card-label">IP SEBELUMNYA (DEVICE INI)</span>
             <span id="prev-badge" class="card-tag" style="color: var(--text-muted);">BELUM ADA</span>
           </div>
           <div id="prev-ip" class="ip-display prev-ip-box">Belum ada</div>
@@ -906,7 +924,7 @@
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI FIREBASE REALTIME DATABASE + LISTENER AUTO-REFRESH
+    // 1. KONFIGURASI FIREBASE REALTIME DATABASE + IDENTITAS KHUSUS PER DEVICE
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyD8oux4DDAE8xB5EaQpnlhosUkK3HVlWL0",
@@ -920,6 +938,7 @@
 
     const MAX_IP_USAGE = 3;
     const LOCAL_DOUBLE_TAP_GUARD_MS = 2000;
+    const DEVICE_ID_STORAGE_KEY = 'ip_validator_unique_device_id_v1';
 
     let useFirebase = false;
     let rtdbRef = null;
@@ -931,6 +950,64 @@
     let lastCheckFinishedAt = 0;
     let pendingImportData = null;
     let isInitialDbSnapshot = true;
+
+    function getOrCreateDeviceId() {
+      let devId = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+      if (!devId) {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          devId = window.crypto.randomUUID();
+        } else {
+          devId = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+        }
+        localStorage.setItem(DEVICE_ID_STORAGE_KEY, devId);
+      }
+      return devId;
+    }
+
+    const DEVICE_ID = getOrCreateDeviceId();
+
+    function getDeviceStorageKey(baseKey) {
+      return `${baseKey}::${DEVICE_ID}`;
+    }
+
+    function muatStatePerangkatLokal() {
+      const savedPrev = localStorage.getItem(getDeviceStorageKey('prev_ip_card_state'));
+      previousCardData = null;
+      if (savedPrev) {
+        try {
+          previousCardData = JSON.parse(savedPrev);
+        } catch (e) {
+          previousCardData = null;
+        }
+      }
+      renderKartuIPSebelumnya();
+    }
+
+    function simpanPrevStatePerangkatLokal(data) {
+      if (data && data.ip) {
+        localStorage.setItem(getDeviceStorageKey('prev_ip_card_state'), JSON.stringify(data));
+      } else {
+        localStorage.removeItem(getDeviceStorageKey('prev_ip_card_state'));
+      }
+    }
+
+    function muatLastActivePerangkatLokal() {
+      const raw = localStorage.getItem(getDeviceStorageKey('last_active_ip_state'));
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function simpanLastActivePerangkatLokal(data) {
+      if (data && data.ip) {
+        localStorage.setItem(getDeviceStorageKey('last_active_ip_state'), JSON.stringify(data));
+      } else {
+        localStorage.removeItem(getDeviceStorageKey('last_active_ip_state'));
+      }
+    }
 
     function normalisasiWaktuSesi(rawTimes) {
       if (!rawTimes) return [];
@@ -981,6 +1058,15 @@
     }
 
     function initDatabase() {
+      const devBadge = document.getElementById('device-badge');
+      if (devBadge) {
+        const shortId = DEVICE_ID.replace(/^dev_/i, '').slice(0, 8).toUpperCase();
+        devBadge.textContent = `DEV:${shortId}`;
+        devBadge.title = `Device ID unik perangkat ini: ${DEVICE_ID}`;
+      }
+
+      muatStatePerangkatLokal();
+
       const badge = document.getElementById('db-status');
       try {
         if (!firebase.apps.length) {
@@ -993,14 +1079,6 @@
       } catch (err) {
         console.error("Firebase error:", err);
         badge.textContent = "MODE LOKAL";
-      }
-
-      const savedPrev = localStorage.getItem('prev_ip_card_state');
-      if (savedPrev) {
-        try {
-          previousCardData = JSON.parse(savedPrev);
-          renderKartuIPSebelumnya();
-        } catch (e) {}
       }
 
       if (useFirebase && rtdbRef) {
@@ -1536,7 +1614,7 @@
     }
 
     // =========================================================================
-    // 7. CEK IP SAAT INI (100% MANUAL VIA TOMBOL CEK IP)
+    // 7. CEK IP SAAT INI (100% MANUAL VIA TOMBOL CEK IP + IP SEBELUMNYA PER DEVICE)
     // =========================================================================
     async function periksaDanCatatIP() {
       const nowMs = Date.now();
@@ -1566,15 +1644,14 @@
         const ip = detail.ip;
         const nowISO = new Date().toISOString();
 
-        const lastActiveRaw = localStorage.getItem('last_active_ip_state');
-        if (lastActiveRaw) {
-          try {
-            const lastActiveObj = JSON.parse(lastActiveRaw);
-            if (lastActiveObj && lastActiveObj.ip && lastActiveObj.ip !== ip) {
-              previousCardData = lastActiveObj;
-              localStorage.setItem('prev_ip_card_state', JSON.stringify(previousCardData));
-            }
-          } catch (e) {}
+        // IP sebelumnya hanya berlaku untuk DEVICE_ID perangkat ini saja
+        const lastActiveObj = muatLastActivePerangkatLokal();
+        if (lastActiveObj && lastActiveObj.ip && lastActiveObj.ip !== ip) {
+          previousCardData = {
+            ...lastActiveObj,
+            deviceId: DEVICE_ID
+          };
+          simpanPrevStatePerangkatLokal(previousCardData);
         }
 
         currentSessionIP = ip;
@@ -1620,7 +1697,10 @@
           bunyiNotifikasi(false);
         }
 
-        localStorage.setItem('last_active_ip_state', JSON.stringify(savedRecord));
+        simpanLastActivePerangkatLokal({
+          ...savedRecord,
+          deviceId: DEVICE_ID
+        });
         renderKartuIPSebelumnya();
 
       } catch (error) {
@@ -1638,21 +1718,33 @@
     }
 
     // =========================================================================
-    // 8. KARTU IP SEBELUMNYA & FITUR BLOKIR IP SEBELUMNYA
+    // 8. KARTU IP SEBELUMNYA (PER DEVICE) & FITUR BLOKIR IP SEBELUMNYA
     // =========================================================================
     function renderKartuIPSebelumnya() {
       const btnBlock = document.getElementById('btn-block-prev');
       const prevBadge = document.getElementById('prev-badge');
 
       if (!previousCardData || !previousCardData.ip) {
+        document.getElementById('prev-ip').textContent = 'Belum ada';
+        document.getElementById('prev-country').textContent = '-';
+        document.getElementById('prev-city').textContent = '-';
+        document.getElementById('prev-isp').textContent = '-';
+        document.getElementById('prev-count').textContent = '-';
+        document.getElementById('prev-times').innerHTML = '-';
+        prevBadge.textContent = 'BELUM ADA';
+        prevBadge.style.color = 'var(--text-muted)';
         btnBlock.disabled = true;
         return;
       }
 
       const latestFromDb = allRecordsCache.find(item => item.ip === previousCardData.ip);
       if (latestFromDb) {
-        previousCardData = latestFromDb;
-        localStorage.setItem('prev_ip_card_state', JSON.stringify(previousCardData));
+        previousCardData = {
+          ...previousCardData,
+          ...latestFromDb,
+          deviceId: DEVICE_ID
+        };
+        simpanPrevStatePerangkatLokal(previousCardData);
       }
 
       document.getElementById('prev-ip').textContent = previousCardData.ip;
@@ -1687,7 +1779,8 @@
           prevBadge.style.color = 'var(--green)';
         }
       } else {
-        prevBadge.textContent = 'SESI LALU';
+        prevBadge.textContent = 'DEVICE INI';
+        prevBadge.style.color = 'var(--accent)';
       }
 
       if (isBlocked) {
@@ -1737,8 +1830,11 @@
       };
 
       await simpanRecord(targetIP, updatedRecord);
-      previousCardData = updatedRecord;
-      localStorage.setItem('prev_ip_card_state', JSON.stringify(updatedRecord));
+      previousCardData = {
+        ...updatedRecord,
+        deviceId: DEVICE_ID
+      };
+      simpanPrevStatePerangkatLokal(previousCardData);
       renderKartuIPSebelumnya();
 
       if (currentSessionIP === targetIP) {
@@ -1841,20 +1937,12 @@
             await rtdbRef.remove();
           }
           localStorage.removeItem('ip_records_db');
-          localStorage.removeItem('prev_ip_card_state');
-          localStorage.removeItem('last_active_ip_state');
+          simpanPrevStatePerangkatLokal(null);
+          simpanLastActivePerangkatLokal(null);
           previousCardData = null;
           currentSessionIP = null;
           allRecordsCache = [];
-          document.getElementById('prev-ip').textContent = 'Belum ada';
-          document.getElementById('prev-country').textContent = '-';
-          document.getElementById('prev-city').textContent = '-';
-          document.getElementById('prev-isp').textContent = '-';
-          document.getElementById('prev-count').textContent = '-';
-          document.getElementById('prev-times').innerHTML = '-';
-          document.getElementById('prev-badge').textContent = 'BELUM ADA';
-          document.getElementById('prev-badge').style.color = 'var(--text-muted)';
-          document.getElementById('btn-block-prev').disabled = true;
+          renderKartuIPSebelumnya();
           if (!useFirebase || !rtdbRef) {
             prosesSnapshotKeCache({});
           }
