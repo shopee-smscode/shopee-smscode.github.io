@@ -336,13 +336,13 @@
 
         /* MODAL RAPI & MODERN */
         .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); z-index: 99999; display: flex; justify-content: center; align-items: center; padding: 16px; backdrop-filter: blur(2px); }
-        .modal-content { background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); width: 100%; max-width: 340px; box-sizing: border-box; border: 1px solid #e5e7eb; }
+        .modal-content { background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); width: 100%; max-width: 340px; max-height: 88vh; overflow-y: auto; box-sizing: border-box; border: 1px solid #e5e7eb; }
         .modal-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0; }
         .modal-title-text { margin: 0; font-size: 16px; font-weight: 700; color: #1f2937; display: flex; align-items: center; gap: 8px; }
         .modal-close-x { background: #f3f4f6; border: none; color: #4b5563; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
         .modal-close-x:active { background: #e5e7eb; }
         .modal-desc-text { font-size: 13px; color: #6b7280; margin: 0 0 14px 0; line-height: 1.45; }
-        .modal-divider { border: none; border-top: 1px solid #ececec; margin: 16px 0; }
+        .modal-divider { border: none; border-top: 1px solid #ececec; margin: 14px 0; }
 
         .color-circle { width: 42px; height: 42px; border-radius: 50%; cursor: pointer; transition: 0.12s; box-shadow: 0 2px 5px rgba(0,0,0,0.12); }
         .color-circle:active { transform: scale(0.9); }
@@ -354,7 +354,7 @@
             border: 1px solid #d1d5db;
             border-radius: 8px;
             box-sizing: border-box;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             outline: none;
             background: #f9fafb;
             color: #111827;
@@ -376,6 +376,22 @@
             gap: 6px;
         }
         .modal-btn-primary:active { background-color: #00a892; }
+
+        .modal-btn-accent {
+            background-color: #2563eb;
+            color: #ffffff;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .modal-btn-accent:active { background-color: #1d4ed8; }
 
         .modal-btn-danger {
             background-color: #ef4444;
@@ -582,7 +598,7 @@
         </div>
     </div>
 
-    <!-- MODAL ADMIN, BUAT PROFIL & HAPUS PROFIL -->
+    <!-- MODAL ADMIN, BUAT PROFIL, UBAH NAMA PROFIL & HAPUS PROFIL -->
     <div id="adminModal" class="modal hidden">
         <div class="modal-content">
             <div id="adminLoginSection">
@@ -590,8 +606,8 @@
                     <h3 class="modal-title-text"><i class="fas fa-user-shield" style="color:#00bfa5;"></i> Login Admin</h3>
                     <button type="button" class="modal-close-x" onclick="closeAdminModal()"><i class="fas fa-times"></i></button>
                 </div>
-                <p class="modal-desc-text">Masukkan PIN admin untuk mengelola profil dan akses penuh. Status login akan tetap diingat di perangkat ini.</p>
-                <input type="password" id="admin-pin-input" class="modal-input" placeholder="Masukkan PIN Admin">
+                <p class="modal-desc-text">Masukkan PIN angka admin untuk mengelola profil. Status login akan tetap diingat di perangkat ini.</p>
+                <input type="number" inputmode="numeric" pattern="[0-9]*" id="admin-pin-input" class="modal-input" placeholder="Masukkan PIN Angka">
                 <div style="display:flex; justify-content:flex-end; gap:8px;">
                     <button type="button" class="modal-btn-secondary" onclick="closeAdminModal()">Batal</button>
                     <button type="button" class="modal-btn-primary" onclick="verifyAdminLogin()"><i class="fas fa-sign-in-alt"></i> Masuk</button>
@@ -607,15 +623,24 @@
 
                 <label style="display:block; font-size:12px; font-weight:700; color:#374151; margin-bottom:6px;">Buat Profil Baru</label>
                 <input type="text" id="new-profile-name" class="modal-input" placeholder="Nama profil bebas (misal: Kerja, Pribadi)">
-                <div style="display:flex; justify-content:flex-end; margin-bottom:6px;">
+                <div style="display:flex; justify-content:flex-end;">
                     <button type="button" class="modal-btn-primary" style="width:100%;" onclick="createNewProfile()"><i class="fas fa-plus"></i> Buat Profil</button>
+                </div>
+
+                <hr class="modal-divider">
+
+                <label style="display:block; font-size:12px; font-weight:700; color:#1e40af; margin-bottom:6px;">Ubah Nama Profil</label>
+                <select id="rename-profile-select" class="modal-input" onchange="syncRenameInputWithSelected()"></select>
+                <input type="text" id="rename-profile-name" class="modal-input" placeholder="Masukkan nama profil baru">
+                <div style="display:flex; justify-content:flex-end;">
+                    <button type="button" class="modal-btn-accent" style="width:100%;" onclick="renameSelectedProfile()"><i class="fas fa-pen"></i> Simpan Nama Profil</button>
                 </div>
 
                 <hr class="modal-divider">
 
                 <label style="display:block; font-size:12px; font-weight:700; color:#b91c1c; margin-bottom:6px;">Hapus Profil (Verifikasi PIN)</label>
                 <select id="delete-profile-select" class="modal-input"></select>
-                <input type="password" id="delete-profile-pin" class="modal-input" placeholder="Konfirmasi PIN Admin">
+                <input type="number" inputmode="numeric" pattern="[0-9]*" id="delete-profile-pin" class="modal-input" placeholder="Konfirmasi PIN Angka Admin">
                 <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
                     <button type="button" class="modal-btn-danger" style="width:100%;" onclick="deleteSelectedProfile()"><i class="fas fa-trash"></i> Hapus Profil Terpilih</button>
                 </div>
@@ -635,8 +660,8 @@
                 <h3 class="modal-title-text"><i class="fas fa-lock" style="color:#e65100;"></i> Catatan Terkunci</h3>
                 <button type="button" class="modal-close-x" onclick="closePinVerifyModal()"><i class="fas fa-times"></i></button>
             </div>
-            <p class="modal-desc-text">Catatan ini sedang dikunci. Masukkan PIN untuk mengonfirmasi penghapusan.</p>
-            <input type="password" id="delete-note-pin-input" class="modal-input" placeholder="Masukkan PIN">
+            <p class="modal-desc-text">Catatan ini sedang dikunci. Masukkan PIN angka untuk mengonfirmasi penghapusan.</p>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="delete-note-pin-input" class="modal-input" placeholder="Masukkan PIN Angka">
             <div style="display:flex; justify-content:flex-end; gap:8px;">
                 <button type="button" class="modal-btn-secondary" onclick="closePinVerifyModal()">Batal</button>
                 <button type="button" class="modal-btn-danger" onclick="confirmLockedNoteDelete()"><i class="fas fa-trash"></i> Hapus Catatan</button>

@@ -53,7 +53,7 @@ let currentLocked = false;
 // State Hapus Detail & PIN Catatan Terkunci
 let deletePending = false;
 let deleteTimer = null;
-let pendingLockedDeleteAction = null; // { mode: 'detail' | 'quick', profileKey, noteKey, snapshot }
+let pendingLockedDeleteAction = null;
 
 // State Hapus Cepat (FAB)
 let allNotesData = []; 
@@ -86,6 +86,10 @@ function sanitizeProfileKey(name) {
         .replace(/[^a-z0-9_-]+/g, '_')
         .replace(/^_+|_+$/g, '');
     return cleaned || `profil_${Date.now()}`;
+}
+
+function normalizePinValue(val) {
+    return String(val ?? '').trim();
 }
 
 function getHistoryBucket(profileKey = currentProfileKey) {
@@ -231,6 +235,7 @@ function ensureDefaultProfileAndLoadProfiles() {
         }
 
         renderProfileDropdown();
+        populateRenameProfileDropdown();
         populateDeleteProfileDropdown();
         applyProfileBackground();
         updateUndoRedoButtons();
@@ -262,6 +267,39 @@ function renderProfileDropdown() {
         }
         select.appendChild(opt);
     });
+}
+
+function populateRenameProfileDropdown() {
+    const renSelect = document.getElementById('rename-profile-select');
+    if (!renSelect) return;
+
+    const prevVal = renSelect.value;
+    renSelect.innerHTML = '';
+
+    const keys = Object.keys(profilesMap);
+    keys.forEach(k => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = profilesMap[k].name;
+        renSelect.appendChild(opt);
+    });
+
+    if (prevVal && profilesMap[prevVal]) {
+        renSelect.value = prevVal;
+    } else if (currentProfileKey !== VIEW_ALL_PROFILE_KEY && profilesMap[currentProfileKey]) {
+        renSelect.value = currentProfileKey;
+    }
+
+    syncRenameInputWithSelected();
+}
+
+function syncRenameInputWithSelected() {
+    const renSelect = document.getElementById('rename-profile-select');
+    const renInput = document.getElementById('rename-profile-name');
+    if (!renSelect || !renInput) return;
+
+    const chosenKey = renSelect.value;
+    renInput.value = profilesMap[chosenKey]?.name || '';
 }
 
 function populateDeleteProfileDropdown() {
@@ -441,9 +479,10 @@ function selectProfileBg(hexColor) {
 }
 
 // ==========================================
-// ADMIN LOGIN, BUAT PROFIL & HAPUS PROFIL
+// ADMIN LOGIN, BUAT PROFIL, UBAH NAMA & HAPUS PROFIL
 // ==========================================
 function openAdminModal() {
+    populateRenameProfileDropdown();
     populateDeleteProfileDropdown();
     document.getElementById('adminModal').classList.remove('hidden');
     refreshAdminModalSections();
@@ -464,6 +503,8 @@ function refreshAdminModalSections() {
     if (isAdminAuthenticated) {
         loginSec.classList.add('hidden');
         createSec.classList.remove('hidden');
+        populateRenameProfileDropdown();
+        populateDeleteProfileDropdown();
         setTimeout(() => document.getElementById('new-profile-name').focus(), 50);
     } else {
         loginSec.classList.remove('hidden');
@@ -473,12 +514,13 @@ function refreshAdminModalSections() {
 }
 
 function verifyAdminLogin() {
-    const pin = document.getElementById('admin-pin-input').value;
+    const pin = normalizePinValue(document.getElementById('admin-pin-input').value);
     if (pin === ADMIN_PIN) {
         isAdminAuthenticated = true;
         localStorage.setItem(DEVICE_ADMIN_STORAGE_KEY, 'true');
         document.getElementById('admin-pin-input').value = '';
         renderProfileDropdown();
+        populateRenameProfileDropdown();
         populateDeleteProfileDropdown();
         refreshAdminModalSections();
         showToast("Login admin aktif di perangkat ini!");
@@ -541,13 +583,44 @@ function createNewProfile() {
     });
 }
 
+function renameSelectedProfile() {
+    if (!isAdminAuthenticated) {
+        return showToast("Silakan login admin terlebih dahulu!", "error");
+    }
+
+    const renSelect = document.getElementById('rename-profile-select');
+    const renInput = document.getElementById('rename-profile-name');
+    const targetKey = renSelect ? renSelect.value : '';
+    const newName = renInput ? renInput.value.trim() : '';
+
+    if (!targetKey || !profilesMap[targetKey]) {
+        return showToast("Pilih profil yang ingin diubah namanya.", "error");
+    }
+    if (!newName) {
+        return showToast("Nama profil baru tidak boleh kosong!", "error");
+    }
+
+    db.ref(`${PROFILES_PATH}/${targetKey}`).update({ name: newName }).then(() => {
+        profilesMap[targetKey].name = newName;
+        renderProfileDropdown();
+        populateRenameProfileDropdown();
+        populateDeleteProfileDropdown();
+        if (currentProfileKey === VIEW_ALL_PROFILE_KEY) {
+            renderNotesList(allNotesData, true);
+        }
+        showToast(`Nama profil diubah menjadi "${newName}"!`);
+    }).catch(() => {
+        showToast("Gagal mengubah nama profil.", "error");
+    });
+}
+
 function deleteSelectedProfile() {
     if (!isAdminAuthenticated) {
         return showToast("Silakan login admin terlebih dahulu!", "error");
     }
 
     const pinInput = document.getElementById('delete-profile-pin');
-    const enteredPin = pinInput ? pinInput.value : '';
+    const enteredPin = normalizePinValue(pinInput ? pinInput.value : '');
     if (enteredPin !== ADMIN_PIN) {
         return showToast("PIN admin salah! Penghapusan profil dibatalkan.", "error");
     }
@@ -631,7 +704,7 @@ function closePinVerifyModal() {
 
 function confirmLockedNoteDelete() {
     const input = document.getElementById('delete-note-pin-input');
-    const pin = input ? input.value : '';
+    const pin = normalizePinValue(input ? input.value : '');
     if (pin !== ADMIN_PIN) {
         return showToast("PIN salah! Catatan terkunci tidak dihapus.", "error");
     }
