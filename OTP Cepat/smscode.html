@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>SMS Code Pro 🇮🇩 - Layanan Nomor Virtual & OTP Instan</title>
     <meta name="description" content="Aplikasi layanan nomor virtual dan verifikasi SMS OTP instan multi-negara dengan pemantauan real-time.">
     <meta name="robots" content="index, follow">
@@ -14,31 +17,169 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="smscode.css?v=34">
+    <link rel="stylesheet" href="smscode.css?v=38">
+
+    <!-- STYLE TAMBAHAN TOMBOL CEK IP (SEJAJAR & SEUKURAN SALDO) & MODAL FULL SCREEN -->
+    <style>
+        .balance-container {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            align-items: stretch;
+        }
+        .balance-badge, .btn-cekip-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center !important;
+            justify-content: center;
+            background: var(--bg-card);
+            padding: 5px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            min-width: 82px;
+            height: 100%;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .btn-cekip-badge {
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+            outline: none;
+            font-family: inherit;
+        }
+        .btn-cekip-badge:hover {
+            border-color: var(--primary-color);
+            background: var(--bg-card-hover);
+        }
+        .btn-cekip-badge:active {
+            transform: scale(0.95);
+        }
+        .modal-fullscreen {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            background: var(--bg-body);
+            z-index: 100005;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: fadeIn 0.18s ease;
+        }
+        .fullscreen-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+            flex: 1;
+            background: #ffffff;
+        }
+        .btn-close-floating-red {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 100006;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background-color: #ef4444;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        .btn-close-floating-red:hover {
+            background-color: #dc2626;
+        }
+        .btn-close-floating-red:active {
+            transform: scale(0.9);
+        }
+    </style>
     
-    <!-- INISIALISASI TEMA CEPAT (ANTI KEDIP SAAT LOAD) & AUTO-REDIRECT -->
+    <!-- SISTEM PENGINGAT APLIKASI TERAKHIR (LOCALSTORAGE + COOKIE 1 TAHUN) -->
     <script>
+        var TARGET_BASE_URL = "https://shopee-smscode.github.io/SMS%20OTP/";
+        var CURRENT_APP_FILE = "smscode.html";
+
+        function saveLastActiveApp(appName) {
+            try { localStorage.setItem('last_active_app', appName); } catch (e) {}
+            try { document.cookie = "last_active_app=" + encodeURIComponent(appName) + "; path=/; max-age=31536000; SameSite=Lax"; } catch (e) {}
+        }
+
+        function getLastActiveApp() {
+            var app = null;
+            try { app = localStorage.getItem('last_active_app'); } catch (e) {}
+            if (app !== 'smscode.html' && app !== 'otpcepat.html') {
+                var match = document.cookie.match(/(?:^|;\s*)last_active_app=([^;]*)/);
+                if (match) app = decodeURIComponent(match[1]);
+            }
+            return (app === 'smscode.html' || app === 'otpcepat.html') ? app : null;
+        }
+
+        function switchAppTo(fileName) {
+            saveLastActiveApp(fileName);
+            window.location.replace(TARGET_BASE_URL + fileName + "?switch=" + fileName + "&v=38&t=" + Date.now());
+        }
+
         (function() {
             var savedTheme = localStorage.getItem('otp_template_theme') || 'day';
             document.documentElement.setAttribute('data-theme', savedTheme);
 
-            var lastApp = localStorage.getItem('last_active_app');
-            var currentHref = window.location.href;
-            if (!lastApp) {
-                if (currentHref.includes('virtualsms.html')) localStorage.setItem('last_active_app', 'virtualsms.html');
-                else if (currentHref.includes('herosms.html')) localStorage.setItem('last_active_app', 'herosms.html');
-                else if (currentHref.includes('smscode.html')) localStorage.setItem('last_active_app', 'smscode.html');
-                else if (currentHref.includes('otpcepat.html')) localStorage.setItem('last_active_app', 'otpcepat.html');
+            var urlParams = new URLSearchParams(window.location.search);
+            var switchedTarget = urlParams.get('switch');
+
+            if (switchedTarget === 'smscode.html' || switchedTarget === 'otpcepat.html') {
+                saveLastActiveApp(switchedTarget);
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, "", window.location.pathname);
+                }
                 return;
             }
-            if (lastApp && !currentHref.includes(lastApp) && !sessionStorage.getItem('just_switched')) {
-                sessionStorage.setItem('just_switched', 'true');
-                if (lastApp === 'virtualsms.html') window.location.replace("https://shopee-smscode.github.io/Virtual%20SMS/virtualsms.html");
-                else if (lastApp === 'herosms.html') window.location.replace("https://");
-                else if (lastApp === 'smscode.html') window.location.replace("https://shopee-smscode.github.io/SMS%20OTP/smscode.html");
-                else if (lastApp === 'otpcepat.html') window.location.replace("https://shopee-smscode.github.io/SMS%20OTP/otpcepat.html");
+
+            var lastApp = getLastActiveApp();
+            if (!lastApp) {
+                saveLastActiveApp(CURRENT_APP_FILE);
+                return;
             }
+
+            if (lastApp !== CURRENT_APP_FILE) {
+                window.location.replace(TARGET_BASE_URL + lastApp + "?v=38&t=" + Date.now());
+                return;
+            }
+
+            saveLastActiveApp(CURRENT_APP_FILE);
+            window.addEventListener('pagehide', function() { saveLastActiveApp(CURRENT_APP_FILE); });
         })();
+
+        window.openCekIpModal = function() {
+            var modal = document.getElementById('iframeCekIpModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                history.pushState(null, null, "#cekip");
+            }
+        };
+
+        window.closeCekIpModal = function() {
+            var modal = document.getElementById('iframeCekIpModal');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+        };
+
+        window.addEventListener('popstate', function(e) {
+            var modal = document.getElementById('iframeCekIpModal');
+            if (modal && !modal.classList.contains('hidden')) {
+                modal.classList.add('hidden');
+                e.stopImmediatePropagation();
+                history.pushState(null, null, window.location.pathname);
+            }
+        }, true);
     </script>
 </head>
 <body class="theme-day">
@@ -52,18 +193,19 @@
                         <i class="fas fa-sms"></i> <span id="navAppTitle">SMS Code</span> <i class="fas fa-caret-down" style="font-size: 10px; margin-left: 2px;"></i>
                     </button>
                     <div id="appDropdown" class="dropdown-content">
-                        <a href="https://shopee-smscode.github.io/SMS%20OTP/smscode.html" class="active" onclick="localStorage.setItem('last_active_app', 'smscode.html'); sessionStorage.setItem('just_switched', 'true');"><i class="fas fa-sms"></i> SMS Code</a>
-                        <a href="https://shopee-smscode.github.io/SMS%20OTP/otpcepat.html" onclick="localStorage.setItem('last_active_app', 'otpcepat.html'); sessionStorage.setItem('just_switched', 'true');"><i class="fas fa-rocket"></i> OTP Cepat</a>
+                        <a href="https://shopee-smscode.github.io/SMS%20OTP/smscode.html?switch=smscode.html" class="active" onclick="switchAppTo('smscode.html'); return false;"><i class="fas fa-sms"></i> SMS Code</a>
+                        <a href="https://shopee-smscode.github.io/SMS%20OTP/otpcepat.html?switch=otpcepat.html" onclick="switchAppTo('otpcepat.html'); return false;"><i class="fas fa-rocket"></i> OTP Cepat</a>
                     </div>
                 </div>
             </div>
             
             <div style="display: flex; gap: 6px; align-items: center;">
-                <!-- TOMBOL GANTI TEMA SIANG (PUTIH-BIRU) / MALAM (HITAM-KUNING) -->
+                <button onclick="toggleSimulateOtpIncoming()" class="btn-top-action" id="btnSimulateOtpTop" title="Simulasi OTP Masuk (On/Off)" aria-label="Simulasi OTP Masuk">
+                    <i class="fas fa-bolt"></i>
+                </button>
                 <button onclick="toggleDayNightTheme()" class="btn-top-action" id="btnThemeToggle" title="Ganti Tema Siang/Malam" aria-label="Ganti Tema">
                     <i id="themeToggleIcon" class="fas fa-moon"></i>
                 </button>
-                <!-- TOMBOL TOP UP DI KIRI, TOMBOL NOTE DI KANAN -->
                 <button onclick="openTopupPage()" class="dropbtn-icon" style="color: var(--success-color); border-color: var(--success-color);" title="Top Up Saldo" aria-label="Top Up Saldo">
                     <i class="fas fa-plus-circle"></i>
                 </button>
@@ -75,6 +217,7 @@
                         <i class="fas fa-bars"></i>
                     </button>
                     <div id="menuDropdown" class="dropdown-content dropdown-right">
+                        <a href="#" onclick="toggleSimulateOtpIncoming(); return false;"><i class="fas fa-vial"></i> Simulasi OTP</a>
                         <a href="#" onclick="openStatsModal(); return false;"><i class="fas fa-chart-bar"></i> Statistik</a>
                         <a href="#" onclick="openBlacklistModal(); return false;" style="position: relative;"><i class="fas fa-ban"></i> Blacklist <span id="blacklistBadge" class="badge-menu">0</span></a>
                         <a href="#" onclick="openHistoryModal(); return false;"><i class="fas fa-history"></i> Riwayat</a>
@@ -84,7 +227,7 @@
             </div>
         </nav>
 
-        <!-- HEADER APLIKASI & SALDO -->
+        <!-- HEADER APLIKASI, TOMBOL CEK IP & SALDO -->
         <header class="app-header-container">
             <div class="header-titles">
                 <h1><span id="headerAppTitle">SMS Code</span> <span id="headerCountryFlag">🇮🇩</span></h1>
@@ -92,6 +235,10 @@
                 <span id="currentAccountName" style="display:none;"></span>
             </div>
             <div class="balance-container">
+                <button type="button" onclick="openCekIpModal()" class="btn-cekip-badge" title="Buka Cek IP">
+                    <span class="balance-label">Network</span>
+                    <span class="balance-value" style="display:flex; align-items:center; gap:4px;"><i class="fas fa-shield-alt" style="font-size:12px;"></i> Cek IP</span>
+                </button>
                 <div class="balance-badge">
                     <span class="balance-label">Saldo</span>
                     <span id="balanceDisplay" class="balance-value">...</span>
@@ -105,7 +252,6 @@
         <!-- SECTION KATALOG: LAYANAN, NEGARA, HARGA & OPERATOR -->
         <section class="catalog-section" aria-label="Katalog Layanan dan Operator">
             <div class="catalog-controls-row">
-                <!-- KOLOM 1: LAYANAN -->
                 <div class="control-col">
                     <label onclick="loadCatalogForCurrentService(true)" class="control-label" style="cursor: pointer; user-select: none;" title="Ketuk untuk muat ulang harga & stok">
                         Layanan <i id="catalogRefreshIcon" class="fas fa-sync-alt" style="font-size: 9px; margin-left: 2px;"></i>
@@ -116,7 +262,6 @@
                     </button>
                 </div>
 
-                <!-- KOLOM 2: NEGARA (DI ANTARA LAYANAN & HARGA) -->
                 <div class="control-col">
                     <label class="control-label" style="text-align: center;">Negara</label>
                     <button onclick="openCountryModal()" class="control-btn-selector" aria-label="Pilih Negara">
@@ -125,7 +270,6 @@
                     </button>
                 </div>
 
-                <!-- KOLOM 3: PILIH HARGA -->
                 <div class="control-col">
                     <label for="priceSelect" class="control-label" style="text-align: center;">Pilih Harga</label>
                     <select id="priceSelect" onchange="handlePriceChange()" class="form-input" style="height: 35px; padding: 0 4px; font-weight: 900; font-size: 11.5px; border-radius: 10px; border: 1px solid var(--border-color); color: var(--primary-color); background-color: var(--bg-card); cursor: pointer; width: 100%; margin: 0; outline: none; text-align: center;">
@@ -142,6 +286,14 @@
             <button id="btnOrder" class="btn-primary" disabled>Pesan Nomor Baru</button>
         </section>
     </main>
+
+    <!-- MODAL FULL SCREEN CEK IP DENGAN TOMBOL X MERAH MENGAMBANG -->
+    <div id="iframeCekIpModal" class="modal-fullscreen hidden" role="dialog" aria-modal="true" aria-label="Cek IP">
+        <button type="button" onclick="closeCekIpModal()" class="btn-close-floating-red" title="Tutup Cek IP" aria-label="Tutup Cek IP">
+            <i class="fas fa-times"></i>
+        </button>
+        <iframe id="cekIpIframe" src="https://shopee-smscode.github.io/Cek%20IP/cekip.html" class="fullscreen-iframe" allow="clipboard-read; clipboard-write"></iframe>
+    </div>
 
     <!-- MODAL PILIH NEGARA -->
     <div id="countryModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="titleCountryModal">
@@ -175,7 +327,7 @@
         </div>
     </div>
 
-    <!-- MODAL PENGATURAN: TEMA, NADA NOTIFIKASI & GANTI AKUN -->
+    <!-- MODAL PENGATURAN -->
     <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="titleSettingsModal">
         <div class="modal-content" style="max-height: 88vh; display: flex; flex-direction: column;">
             <div class="modal-header">
@@ -183,7 +335,6 @@
                 <button onclick="closeSettingsModal()" class="btn-danger" style="width: 30px; height: 30px; padding: 0; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;" aria-label="Tutup"><i class="fas fa-times"></i></button>
             </div>
 
-            <!-- PILIHAN TEMA LAYAR -->
             <div class="settings-section-label">
                 <span><i class="fas fa-palette" style="color: var(--primary-color); margin-right: 4px;"></i> Tema Tampilan</span>
             </div>
@@ -196,7 +347,16 @@
                 </button>
             </div>
 
-            <!-- PENGATURAN NADA NOTIFIKASI OTP -->
+            <div class="settings-section-label">
+                <span><i class="fas fa-vial" style="color: var(--primary-color); margin-right: 4px;"></i> Mode Simulasi OTP Masuk</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-card); padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border-color); margin-bottom: 12px; flex-shrink: 0;">
+                <span style="font-size: 11.5px; font-weight: 800; color: var(--text-primary);">Tampilkan Pesanan & OTP Simulasi</span>
+                <button id="btnSettingsSimToggle" onclick="toggleSimulateOtpIncoming()" class="btn-sound-action primary" style="padding: 0 12px; height: 30px;">
+                    <i class="fas fa-bolt"></i> <span id="lblSimStatus">NONAKTIF</span>
+                </button>
+            </div>
+
             <div class="settings-section-label">
                 <span><i class="fas fa-volume-up" style="color: var(--primary-color); margin-right: 4px;"></i> Nada Notifikasi OTP</span>
             </div>
@@ -223,7 +383,6 @@
                 </div>
             </div>
             
-            <!-- BANNER AKUN AKTIF -->
             <div class="settings-active-banner">
                 <div class="settings-active-info">
                     <span class="label">Akun Aktif Saat Ini</span>
@@ -245,17 +404,12 @@
         </div>
     </div>
 
-    <!-- MODAL EXTERNAL NOTES -->
-    <div id="iframeNoteModal" class="modal hidden" role="dialog" aria-modal="true">
-        <div class="modal-content" style="max-height: 95vh; display: flex; flex-direction: column; padding: 10px; width: 95%; max-width: 450px;">
-            <div class="modal-header" style="margin-bottom: 10px; padding-bottom: 5px; border-bottom: none;">
-                <h3 class="modal-title" style="font-size: 16px;">Catatan</h3>
-                <button onclick="closeIframeNoteModal()" class="btn-danger" style="width: 30px; height: 30px; padding: 0; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;"><i class="fas fa-times"></i></button>
-            </div>
-            <div style="flex: 1; border-radius: 12px; overflow: hidden; background: #fff;">
-                <iframe id="notesIframe" src="https://shopee-smscode.github.io/Notes/notes.html" style="width: 100%; height: 100%; border: none; min-height: 65vh; display: block;"></iframe>
-            </div>
-        </div>
+    <!-- MODAL EXTERNAL NOTES FULL SCREEN -->
+    <div id="iframeNoteModal" class="modal hidden" role="dialog" aria-modal="true" style="position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; padding:0; margin:0; max-width:none; border-radius:0; background:#ffffff; z-index:100005; display:flex; flex-direction:column; backdrop-filter:none; -webkit-backdrop-filter:none;">
+        <button type="button" onclick="closeIframeNoteModal()" aria-label="Tutup Catatan" title="Tutup Catatan" style="position:fixed; top:12px; right:12px; z-index:100006; width:38px; height:38px; border-radius:50%; background-color:#ef4444; color:#ffffff; border:2px solid #ffffff; box-shadow:0 4px 12px rgba(0,0,0,0.35); display:flex; align-items:center; justify-content:center; font-size:17px; cursor:pointer;">
+            <i class="fas fa-times"></i>
+        </button>
+        <iframe id="notesIframe" src="https://shopee-smscode.github.io/Notes/notes.html" style="width:100%; height:100%; flex:1; border:none; display:block; background:#ffffff;" allow="clipboard-read; clipboard-write"></iframe>
     </div>
 
     <!-- MODAL STATISTIK -->
@@ -323,6 +477,6 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite">Notifikasi!</div>
 
-    <script src="smscode.js?v=34"></script>
+    <script src="smscode.js?v=38"></script>
 </body>
 </html>
