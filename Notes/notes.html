@@ -10,6 +10,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     
     <style>
+        :root {
+            --note-font-size: 16px;
+        }
+
         body { 
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
             background-color: #e8e8e8; 
@@ -36,21 +40,104 @@
         
         .hidden { display: none !important; }
         
-        /* HEADER LIST */
+        /* HEADER LIST DENGAN TOMBOL 3 GARIS DI POJOK KANAN */
         .header-list { 
             display: flex; 
-            justify-content: center; 
+            justify-content: space-between; 
             align-items: center; 
             background-color: #333333; 
             color: white;
-            padding: 13px 16px; 
+            padding: 13px 14px; 
             box-shadow: 0 2px 4px rgba(0,0,0,0.2);
             z-index: 10;
             flex-shrink: 0; 
         }
-        .header-list h1 { margin: 0; font-size: 18px; font-weight: normal; }
+        .header-spacer { width: 36px; flex-shrink: 0; }
+        .header-list h1 { margin: 0; font-size: 18px; font-weight: 500; text-align: center; flex: 1; }
+        .btn-menu-top {
+            background: rgba(255,255,255,0.1);
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 6px;
+            width: 36px;
+            height: 36px;
+            font-size: 16px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .btn-menu-top:active { opacity: 0.7; transform: scale(0.95); }
 
-        /* BAR PROFIL, WARNA PROFIL, ADMIN & UNDO/REDO (DIPERBESAR/DITINGGIKAN) */
+        /* DROPDOWN MENU POJOK KANAN (UKURAN FONT) */
+        .top-menu-popover {
+            position: absolute;
+            top: 56px;
+            right: 12px;
+            width: 240px;
+            background: #ffffff;
+            border: 1px solid #d4d4d4;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+            padding: 12px;
+            z-index: 9999;
+        }
+        .popover-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #333;
+            margin: 0 0 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .font-size-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .font-step-btn {
+            flex: 1;
+            height: 36px;
+            border: 1px solid #cccccc;
+            border-radius: 6px;
+            background: #f5f5f5;
+            color: #222222;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .font-step-btn:active { background: #e0e0e0; transform: scale(0.96); }
+        .font-size-badge {
+            min-width: 54px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #00897b;
+            background: #e0f2f1;
+            padding: 8px 6px;
+            border-radius: 6px;
+        }
+        .font-reset-btn {
+            width: 100%;
+            margin-top: 8px;
+            padding: 7px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            background: #fafafa;
+            color: #555;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .font-reset-btn:active { background: #eeeeee; }
+
+        /* BAR PROFIL, WARNA PROFIL, ADMIN & UNDO/REDO */
         .profile-toolbar {
             display: flex;
             align-items: center;
@@ -71,23 +158,42 @@
             flex: 1;
             min-width: 0;
         }
-        .profile-select {
+        .profile-droplist-box {
+            display: flex;
+            align-items: center;
             flex: 1;
             min-width: 0;
             height: 40px;
-            padding: 6px 10px;
-            font-size: 15px;
-            border: 1px solid #bdbdbd;
-            border-radius: 5px;
             background-color: #ffffff;
+            border: 1px solid #bdbdbd;
+            border-radius: 6px;
+            padding: 0 8px 0 10px;
+            gap: 7px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+        .profile-droplist-icon {
+            color: #00897b;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .profile-select {
+            flex: 1;
+            min-width: 0;
+            height: 36px;
+            padding: 4px 2px;
+            font-size: 15px;
+            font-weight: 600;
+            border: none;
+            background: transparent;
             color: #222222;
             outline: none;
+            cursor: pointer;
         }
         .profile-bg-swatch {
             width: 26px;
             height: 26px;
             border: 1px solid #888888;
-            border-radius: 5px;
+            border-radius: 6px;
             background-color: #e8e8e8;
             cursor: pointer;
             flex-shrink: 0;
@@ -98,7 +204,7 @@
             background: #ffffff;
             color: #333333;
             border: 1px solid #cccccc;
-            border-radius: 5px;
+            border-radius: 6px;
             min-width: 40px;
             height: 40px;
             padding: 0 11px;
@@ -139,10 +245,19 @@
             cursor: pointer; 
             transition: 0.2s;
         }
+        .note-card.locked-card {
+            box-shadow: inset 0 1px 0 rgba(0,0,0,0.03);
+        }
         .note-card:active { opacity: 0.7; }
         
         .note-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-        .note-title { font-size: 16px; color: #000000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 95%; }
+        .note-title-row { display: flex; align-items: center; gap: 7px; max-width: 95%; }
+        .lock-badge {
+            color: #e65100;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+        .note-title { font-size: var(--note-font-size); font-weight: 500; color: #000000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .note-profile-tag { font-size: 11px; color: #666666; margin-top: 3px; }
         .note-date { font-size: 12px; color: #888888; white-space: nowrap; margin-left: 10px; }
 
@@ -171,42 +286,41 @@
             display: flex; align-items: center; justify-content: space-between; background-color: #f2f2f2; padding: 8px 12px; gap: 6px; border-bottom: 1px solid #e0e0e0;
             flex-shrink: 0;
         }
-        .icon-btn { background: transparent; border: none; font-size: 18px; color: #333; cursor: pointer; padding: 8px; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
-        .icon-btn:active { opacity: 0.5; transform: scale(0.9); }
+        .icon-btn { background: transparent; border: none; font-size: 18px; color: #333; cursor: pointer; padding: 8px; display: flex; align-items: center; justify-content: center; transition: 0.2s; border-radius: 6px; }
+        .icon-btn:active { opacity: 0.6; transform: scale(0.92); background: rgba(0,0,0,0.05); }
+        .icon-btn.lock-active { color: #e65100 !important; background: rgba(230, 81, 0, 0.12); }
         
         .title-input {
-            flex: 1; border: 1px solid #ccc; border-radius: 2px; padding: 8px; font-size: 16px; outline: none; background: #fff; min-width: 0;
+            flex: 1; border: 1px solid #ccc; border-radius: 4px; padding: 8px; font-size: var(--note-font-size); outline: none; background: #fff; min-width: 0;
         }
 
-        /* Judul di Detail dipersempit agar baris aksi geser ke kiri dan sedikit diperbesar */
         .detail-title-input {
-            flex: 0 1 76px;
-            min-width: 52px;
+            flex: 0 1 70px;
+            min-width: 48px;
             background: transparent !important;
             border: none !important;
             font-weight: bold;
             color: #000;
             padding: 8px 4px;
-            font-size: 16px;
+            font-size: var(--note-font-size);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
         
-        .action-bar-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-        .color-square { width: 20px; height: 20px; border: 1px solid #999; border-radius: 4px; background-color: #ffffff; cursor: pointer; flex-shrink: 0; margin: 0 4px; }
+        .action-bar-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+        .color-square { width: 20px; height: 20px; border: 1px solid #999; border-radius: 4px; background-color: #ffffff; cursor: pointer; flex-shrink: 0; margin: 0 3px; }
 
-        /* Tombol Warna, Edit, Salin & Hapus di Detail sedikit diperbesar */
-        .detail-action-group { gap: 8px; }
+        .detail-action-group { gap: 6px; }
         .detail-color-square {
-            width: 25px;
-            height: 25px;
+            width: 24px;
+            height: 24px;
             border-radius: 5px;
             margin: 0 2px;
         }
         .detail-icon-btn {
-            font-size: 21px;
-            padding: 9px;
+            font-size: 19px;
+            padding: 8px;
         }
         
         .editor-subheader { display: flex; justify-content: space-between; padding: 8px 16px; font-size: 12px; color: #888; background-color: #fff; flex-shrink: 0; }
@@ -215,49 +329,97 @@
             flex: 1; width: 100%; border: none; background-color: #ffffff;
             line-height: 1.6; 
             padding: 16px; 
-            font-size: 16px; 
+            font-size: var(--note-font-size); 
             resize: none; outline: none; color: #333; box-sizing: border-box;
             overflow-y: auto; 
         }
 
-        /* MODAL UMUM */
-        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99999; display: flex; justify-content: center; align-items: center; padding: 16px; }
-        .modal-content { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); width: 100%; max-width: 320px; box-sizing: border-box; }
-        .color-circle { width: 42px; height: 42px; border-radius: 50%; cursor: pointer; transition: 0.1s; }
+        /* MODAL RAPI & MODERN */
+        .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); z-index: 99999; display: flex; justify-content: center; align-items: center; padding: 16px; backdrop-filter: blur(2px); }
+        .modal-content { background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); width: 100%; max-width: 340px; box-sizing: border-box; border: 1px solid #e5e7eb; }
+        .modal-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0; }
+        .modal-title-text { margin: 0; font-size: 16px; font-weight: 700; color: #1f2937; display: flex; align-items: center; gap: 8px; }
+        .modal-close-x { background: #f3f4f6; border: none; color: #4b5563; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+        .modal-close-x:active { background: #e5e7eb; }
+        .modal-desc-text { font-size: 13px; color: #6b7280; margin: 0 0 14px 0; line-height: 1.45; }
+        .modal-divider { border: none; border-top: 1px solid #ececec; margin: 16px 0; }
+
+        .color-circle { width: 42px; height: 42px; border-radius: 50%; cursor: pointer; transition: 0.12s; box-shadow: 0 2px 5px rgba(0,0,0,0.12); }
         .color-circle:active { transform: scale(0.9); }
 
         .modal-input {
             width: 100%;
-            padding: 10px;
-            font-size: 15px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
+            padding: 10px 12px;
+            font-size: 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
             box-sizing: border-box;
             margin-bottom: 12px;
             outline: none;
+            background: #f9fafb;
+            color: #111827;
         }
+        .modal-input:focus { border-color: #00bfa5; background: #ffffff; }
+
         .modal-btn-primary {
             background-color: #00bfa5;
-            color: #fff;
+            color: #ffffff;
             border: none;
-            padding: 8px 14px;
-            border-radius: 4px;
-            font-weight: bold;
+            padding: 9px 15px;
+            border-radius: 8px;
+            font-weight: 600;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 13.5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
         }
-        .modal-btn-secondary {
-            background: transparent;
-            color: #666;
+        .modal-btn-primary:active { background-color: #00a892; }
+
+        .modal-btn-danger {
+            background-color: #ef4444;
+            color: #ffffff;
             border: none;
-            padding: 8px 12px;
-            font-weight: bold;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-weight: 600;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .modal-btn-danger:active { background-color: #dc2626; }
+
+        .modal-btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+            border: none;
+            padding: 9px 13px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .modal-btn-secondary:active { background: #e5e7eb; }
+
+        .admin-badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #047857;
+            background: #d1fae5;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 12px;
         }
 
         /* TOAST */
-        .toast { visibility: hidden; min-width: 200px; background-color: #323232; color: #fff; text-align: center; border-radius: 4px; padding: 12px; position: fixed; z-index: 999999; left: 50%; transform: translateX(-50%); bottom: 24px; font-size: 14px; opacity: 0; transition: 0.3s; }
+        .toast { visibility: hidden; min-width: 210px; max-width: 90%; background-color: #323232; color: #fff; text-align: center; border-radius: 8px; padding: 12px 16px; position: fixed; z-index: 999999; left: 50%; transform: translateX(-50%); bottom: 24px; font-size: 14px; opacity: 0; transition: 0.3s; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
         .toast.show { visibility: visible; opacity: 1; bottom: 40px; }
     </style>
 </head>
@@ -266,15 +428,39 @@
     <!-- HALAMAN 1: DAFTAR CATATAN -->
     <div id="viewList" class="container">
         <div class="header-list">
+            <div class="header-spacer"></div>
             <h1>Catatan <span id="notesCount" style="font-size:14px; opacity:0.8;">(0)</span></h1>
+            <button type="button" id="btn-top-menu" class="btn-menu-top" onclick="toggleTopMenuPopover(event)" title="Menu & Ukuran Font" aria-label="Menu">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+
+        <!-- POPOVER PENGATURAN UKURAN FONT DI POJOK KANAN -->
+        <div id="topMenuPopover" class="top-menu-popover hidden" onclick="event.stopPropagation()">
+            <div class="popover-title">
+                <span><i class="fas fa-text-height" style="color:#00897b; margin-right:5px;"></i>Ukuran Font</span>
+                <span class="font-size-badge" id="fontSizeDisplay">16px</span>
+            </div>
+            <div class="font-size-controls">
+                <button type="button" class="font-step-btn" onclick="changeFontSize(-2)" title="Perkecil Font">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <button type="button" class="font-step-btn" onclick="changeFontSize(2)" title="Perbesar Font">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+            <button type="button" class="font-reset-btn" onclick="resetFontSize()">Kembalikan Ukuran Normal (16px)</button>
         </div>
 
         <!-- DROPLIST PROFIL + WARNA BACKGROUND PROFIL + ADMIN + UNDO/REDO -->
         <div class="profile-toolbar">
             <div class="profile-select-wrap">
-                <select id="profile-select" class="profile-select" onchange="handleProfileChange(this.value)" title="Pilih Profil Catatan"></select>
+                <div class="profile-droplist-box">
+                    <i class="fas fa-folder-open profile-droplist-icon"></i>
+                    <select id="profile-select" class="profile-select" onchange="handleProfileChange(this.value)" title="Pilih Profil Catatan"></select>
+                </div>
                 <div id="profile-bg-swatch" class="profile-bg-swatch" onclick="openProfileBgModal()" title="Ganti Warna Background Profil"></div>
-                <button type="button" id="btn-admin-modal" class="toolbar-btn" onclick="openAdminModal()" title="Login Admin / Buat Profil">
+                <button type="button" id="btn-admin-modal" class="toolbar-btn" onclick="openAdminModal()" title="Login Admin / Kelola Profil">
                     <i class="fas fa-user-shield"></i>
                 </button>
             </div>
@@ -308,6 +494,9 @@
             <input type="text" id="note-title" class="title-input" placeholder="Judul Catatan">
             
             <div class="action-bar-group">
+                <button type="button" id="btn-toggle-lock-form" class="icon-btn" onclick="toggleFormLock()" title="Kunci Catatan">
+                    <i id="icon-lock-form" class="fas fa-lock-open"></i>
+                </button>
                 <div id="color-square" class="color-square" onclick="openColorModal()"></div>
                 <button class="icon-btn" onclick="pasteFromClipboard()" style="color: #2196f3;" title="Tempel"><i class="fas fa-paste"></i></button>
                 <button class="icon-btn" onclick="saveNote()" style="color: #00bfa5;" title="Simpan"><i class="fas fa-check"></i></button>
@@ -328,8 +517,10 @@
             <button class="icon-btn" onclick="closeDetail()"><i class="fas fa-arrow-left"></i></button>
             <input type="text" id="view-title" class="detail-title-input" readonly>
             
-            <!-- BARIS AKSI DIGESER KE KIRI & SEDIKIT DIPERBESAR -->
             <div class="action-bar-group detail-action-group">
+                <button type="button" id="btn-toggle-lock-detail" class="icon-btn detail-icon-btn" onclick="toggleDetailLock()" title="Kunci / Buka Kunci Catatan">
+                    <i id="icon-lock-detail" class="fas fa-lock-open"></i>
+                </button>
                 <div id="view-color-square" class="color-square detail-color-square" onclick="openColorModal()" title="Ubah Warna"></div>
                 <button class="icon-btn detail-icon-btn" onclick="editFromDetail()" style="color: #2196f3;" title="Edit"><i class="fas fa-edit"></i></button>
                 <button class="icon-btn detail-icon-btn" onclick="copyNoteContent()" style="color: #00bfa5;" title="Salin"><i class="fas fa-copy"></i></button>
@@ -348,9 +539,12 @@
     <!-- MODAL PILIH WARNA CATATAN -->
     <div id="colorModal" class="modal hidden">
         <div class="modal-content">
-            <h3 style="margin-top:0; font-size: 16px; color:#333;">Pilih Warna</h3>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px;">
-                <div class="color-circle" style="background:#ffffff; border: 1px solid #ccc;" onclick="selectColor('white')"></div>
+            <div class="modal-header-row">
+                <h3 class="modal-title-text"><i class="fas fa-palette" style="color:#00bfa5;"></i> Pilih Warna Catatan</h3>
+                <button type="button" class="modal-close-x" onclick="closeColorModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; justify-items: center;">
+                <div class="color-circle" style="background:#ffffff; border: 1px solid #cbd5e1;" onclick="selectColor('white')"></div>
                 <div class="color-circle" style="background:#ff3b30;" onclick="selectColor('red')"></div>
                 <div class="color-circle" style="background:#ff9500;" onclick="selectColor('orange')"></div>
                 <div class="color-circle" style="background:#ffcc00;" onclick="selectColor('yellow')"></div>
@@ -358,8 +552,8 @@
                 <div class="color-circle" style="background:#2196f3;" onclick="selectColor('blue')"></div>
                 <div class="color-circle" style="background:#af52de;" onclick="selectColor('purple')"></div>
             </div>
-            <div style="text-align: right;">
-                <button style="background:transparent; border:none; color: #2196f3; font-weight:bold; cursor:pointer; font-size:14px;" onclick="closeColorModal()">BATAL</button>
+            <div style="display:flex; justify-content:flex-end;">
+                <button type="button" class="modal-btn-secondary" onclick="closeColorModal()">Tutup</button>
             </div>
         </div>
     </div>
@@ -367,10 +561,14 @@
     <!-- MODAL PILIH WARNA BACKGROUND PROFIL -->
     <div id="profileBgModal" class="modal hidden">
         <div class="modal-content">
-            <h3 style="margin-top:0; font-size: 16px; color:#333;">Warna Background Profil</h3>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px;">
-                <div class="color-circle" style="background:#e8e8e8; border: 1px solid #999;" onclick="selectProfileBg('#e8e8e8')"></div>
-                <div class="color-circle" style="background:#ffffff; border: 1px solid #ccc;" onclick="selectProfileBg('#ffffff')"></div>
+            <div class="modal-header-row">
+                <h3 class="modal-title-text"><i class="fas fa-fill-drip" style="color:#00bfa5;"></i> Warna Latar Profil</h3>
+                <button type="button" class="modal-close-x" onclick="closeProfileBgModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <p class="modal-desc-text">Pilih warna latar belakang untuk profil yang sedang dibuka.</p>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; justify-items: center;">
+                <div class="color-circle" style="background:#e8e8e8; border: 1px solid #9ca3af;" onclick="selectProfileBg('#e8e8e8')"></div>
+                <div class="color-circle" style="background:#ffffff; border: 1px solid #cbd5e1;" onclick="selectProfileBg('#ffffff')"></div>
                 <div class="color-circle" style="background:#ffe6e6;" onclick="selectProfileBg('#ffe6e6')"></div>
                 <div class="color-circle" style="background:#fff0e6;" onclick="selectProfileBg('#fff0e6')"></div>
                 <div class="color-circle" style="background:#fffbe6;" onclick="selectProfileBg('#fffbe6')"></div>
@@ -378,36 +576,70 @@
                 <div class="color-circle" style="background:#e6f0ff;" onclick="selectProfileBg('#e6f0ff')"></div>
                 <div class="color-circle" style="background:#f0e6ff;" onclick="selectProfileBg('#f0e6ff')"></div>
             </div>
-            <div style="text-align: right;">
-                <button style="background:transparent; border:none; color: #2196f3; font-weight:bold; cursor:pointer; font-size:14px;" onclick="closeProfileBgModal()">BATAL</button>
+            <div style="display:flex; justify-content:flex-end;">
+                <button type="button" class="modal-btn-secondary" onclick="closeProfileBgModal()">Tutup</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL ADMIN & BUAT PROFIL -->
+    <!-- MODAL ADMIN, BUAT PROFIL & HAPUS PROFIL -->
     <div id="adminModal" class="modal hidden">
         <div class="modal-content">
             <div id="adminLoginSection">
-                <h3 style="margin-top:0; font-size:16px; color:#333;">Login Admin</h3>
-                <p style="font-size:13px; color:#666; margin-top:0;">Masukkan PIN admin untuk mengaktifkan pembuatan profil baru dan profil Lihat Semua.</p>
-                <input type="password" id="admin-pin-input" class="modal-input" placeholder="PIN Admin">
+                <div class="modal-header-row">
+                    <h3 class="modal-title-text"><i class="fas fa-user-shield" style="color:#00bfa5;"></i> Login Admin</h3>
+                    <button type="button" class="modal-close-x" onclick="closeAdminModal()"><i class="fas fa-times"></i></button>
+                </div>
+                <p class="modal-desc-text">Masukkan PIN admin untuk mengelola profil dan akses penuh. Status login akan tetap diingat di perangkat ini.</p>
+                <input type="password" id="admin-pin-input" class="modal-input" placeholder="Masukkan PIN Admin">
                 <div style="display:flex; justify-content:flex-end; gap:8px;">
-                    <button type="button" class="modal-btn-secondary" onclick="closeAdminModal()">BATAL</button>
-                    <button type="button" class="modal-btn-primary" onclick="verifyAdminLogin()">MASUK</button>
+                    <button type="button" class="modal-btn-secondary" onclick="closeAdminModal()">Batal</button>
+                    <button type="button" class="modal-btn-primary" onclick="verifyAdminLogin()"><i class="fas fa-sign-in-alt"></i> Masuk</button>
                 </div>
             </div>
 
             <div id="createProfileSection" class="hidden">
-                <h3 style="margin-top:0; font-size:16px; color:#333;">Buat Profil Baru</h3>
-                <p style="font-size:13px; color:#666; margin-top:0;">Mode admin aktif. Profil "Lihat Semua" juga tersedia di droplist.</p>
-                <input type="text" id="new-profile-name" class="modal-input" placeholder="Nama profil bebas (misal: Kerja, Pribadi)">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <button type="button" class="modal-btn-secondary" style="color:#f44336;" onclick="logoutAdmin()">KELUAR ADMIN</button>
-                    <div>
-                        <button type="button" class="modal-btn-secondary" onclick="closeAdminModal()">TUTUP</button>
-                        <button type="button" class="modal-btn-primary" onclick="createNewProfile()">BUAT</button>
-                    </div>
+                <div class="modal-header-row">
+                    <h3 class="modal-title-text"><i class="fas fa-user-cog" style="color:#00bfa5;"></i> Kelola Profil</h3>
+                    <button type="button" class="modal-close-x" onclick="closeAdminModal()"><i class="fas fa-times"></i></button>
                 </div>
+                <div class="admin-badge-pill"><i class="fas fa-check-circle"></i> Admin Aktif (Perangkat Ini)</div>
+
+                <label style="display:block; font-size:12px; font-weight:700; color:#374151; margin-bottom:6px;">Buat Profil Baru</label>
+                <input type="text" id="new-profile-name" class="modal-input" placeholder="Nama profil bebas (misal: Kerja, Pribadi)">
+                <div style="display:flex; justify-content:flex-end; margin-bottom:6px;">
+                    <button type="button" class="modal-btn-primary" style="width:100%;" onclick="createNewProfile()"><i class="fas fa-plus"></i> Buat Profil</button>
+                </div>
+
+                <hr class="modal-divider">
+
+                <label style="display:block; font-size:12px; font-weight:700; color:#b91c1c; margin-bottom:6px;">Hapus Profil (Verifikasi PIN)</label>
+                <select id="delete-profile-select" class="modal-input"></select>
+                <input type="password" id="delete-profile-pin" class="modal-input" placeholder="Konfirmasi PIN Admin">
+                <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+                    <button type="button" class="modal-btn-danger" style="width:100%;" onclick="deleteSelectedProfile()"><i class="fas fa-trash"></i> Hapus Profil Terpilih</button>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid #f0f0f0;">
+                    <button type="button" class="modal-btn-secondary" style="color:#dc2626;" onclick="logoutAdmin()">Keluar Admin</button>
+                    <button type="button" class="modal-btn-secondary" onclick="closeAdminModal()">Selesai</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL VERIFIKASI PIN UNTUK HAPUS CATATAN TERKUNCI -->
+    <div id="pinVerifyModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header-row">
+                <h3 class="modal-title-text"><i class="fas fa-lock" style="color:#e65100;"></i> Catatan Terkunci</h3>
+                <button type="button" class="modal-close-x" onclick="closePinVerifyModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <p class="modal-desc-text">Catatan ini sedang dikunci. Masukkan PIN untuk mengonfirmasi penghapusan.</p>
+            <input type="password" id="delete-note-pin-input" class="modal-input" placeholder="Masukkan PIN">
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="modal-btn-secondary" onclick="closePinVerifyModal()">Batal</button>
+                <button type="button" class="modal-btn-danger" onclick="confirmLockedNoteDelete()"><i class="fas fa-trash"></i> Hapus Catatan</button>
             </div>
         </div>
     </div>

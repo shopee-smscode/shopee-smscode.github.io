@@ -21,7 +21,13 @@ const DEFAULT_PROFILE_NAME = 'Umum';
 const VIEW_ALL_PROFILE_KEY = '__lihat_semua__';
 const VIEW_ALL_PROFILE_NAME = 'Lihat Semua';
 const DEFAULT_PROFILE_BG = '#e8e8e8';
+const DEFAULT_FONT_SIZE = 16;
+const MIN_FONT_SIZE = 12;
+const MAX_FONT_SIZE = 28;
+
 const DEVICE_PROFILE_STORAGE_KEY = 'catatanku_selected_profile';
+const DEVICE_ADMIN_STORAGE_KEY = 'catatanku_admin_logged_in';
+const DEVICE_FONT_SIZE_STORAGE_KEY = 'catatanku_font_size';
 const ADMIN_PIN = '1234'; // Ganti sesuai kebutuhan
 
 // DOM & State
@@ -31,9 +37,10 @@ const viewDetail = document.getElementById('viewDetail');
 
 let currentProfileKey = localStorage.getItem(DEVICE_PROFILE_STORAGE_KEY) || DEFAULT_PROFILE_KEY;
 let profilesMap = {}; // { [key]: { name, bgColor } }
-let allNotesRootCache = {}; // { [profileKey]: { [noteKey]: noteData } }
-let isAdminAuthenticated = false;
+let allNotesRootCache = {};
+let isAdminAuthenticated = localStorage.getItem(DEVICE_ADMIN_STORAGE_KEY) === 'true';
 let currentNotesRef = null;
+let currentFontSize = parseInt(localStorage.getItem(DEVICE_FONT_SIZE_STORAGE_KEY), 10) || DEFAULT_FONT_SIZE;
 
 let selectedNoteKey = null;
 let selectedNoteProfileKey = null;
@@ -41,16 +48,18 @@ let currentNoteData = null;
 let isEditingNote = false;
 let currentNoteRawContent = "";
 let currentColor = 'white';
+let currentLocked = false;
 
-// State Hapus Detail
+// State Hapus Detail & PIN Catatan Terkunci
 let deletePending = false;
 let deleteTimer = null;
+let pendingLockedDeleteAction = null; // { mode: 'detail' | 'quick', profileKey, noteKey, snapshot }
 
 // State Hapus Cepat (FAB)
 let allNotesData = []; 
 let quickDeletePending = false;
 let quickDeleteTimer = null;
-let quickDeleteTarget = null; // { profileKey, noteKey }
+let quickDeleteTarget = null;
 
 // State Undo / Redo per profil
 const profileHistory = {};
@@ -120,12 +129,57 @@ function applyProfileBackground() {
 }
 
 // ==========================================
+// PENGATURAN UKURAN FONT (MENU 3 GARIS)
+// ==========================================
+function applyFontSizeUI() {
+    currentFontSize = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, currentFontSize));
+    document.documentElement.style.setProperty('--note-font-size', `${currentFontSize}px`);
+    const badge = document.getElementById('fontSizeDisplay');
+    if (badge) badge.innerText = `${currentFontSize}px`;
+    localStorage.setItem(DEVICE_FONT_SIZE_STORAGE_KEY, String(currentFontSize));
+}
+
+function toggleTopMenuPopover(event) {
+    if (event) event.stopPropagation();
+    const pop = document.getElementById('topMenuPopover');
+    if (!pop) return;
+    pop.classList.toggle('hidden');
+}
+
+function closeTopMenuPopover() {
+    const pop = document.getElementById('topMenuPopover');
+    if (pop && !pop.classList.contains('hidden')) {
+        pop.classList.add('hidden');
+    }
+}
+
+function changeFontSize(delta) {
+    currentFontSize += delta;
+    applyFontSizeUI();
+}
+
+function resetFontSize() {
+    currentFontSize = DEFAULT_FONT_SIZE;
+    applyFontSizeUI();
+    showToast("Ukuran font dikembalikan ke 16px");
+}
+
+// ==========================================
 // INISIALISASI PROFIL & RENDER LIST
 // ==========================================
 function initNotesSync() {
+    applyFontSizeUI();
+    syncAdminButtonVisual();
     ensureDefaultProfileAndLoadProfiles();
     subscribeToNotesForCurrentProfile();
     updateUndoRedoButtons();
+}
+
+function syncAdminButtonVisual() {
+    const adminBtn = document.getElementById('btn-admin-modal');
+    if (!adminBtn) return;
+    if (isAdminAuthenticated) adminBtn.classList.add('admin-active');
+    else adminBtn.classList.remove('admin-active');
 }
 
 function ensureDefaultProfileAndLoadProfiles() {
@@ -158,7 +212,6 @@ function ensureDefaultProfileAndLoadProfiles() {
             };
         }
 
-        // Jika bukan admin dan sedang memilih "Lihat Semua", kembalikan ke profil tersimpan / umum
         if (currentProfileKey === VIEW_ALL_PROFILE_KEY && !isAdminAuthenticated) {
             const fallback = localStorage.getItem(DEVICE_PROFILE_STORAGE_KEY);
             currentProfileKey = (fallback && fallback !== VIEW_ALL_PROFILE_KEY && profilesMap[fallback])
@@ -178,6 +231,7 @@ function ensureDefaultProfileAndLoadProfiles() {
         }
 
         renderProfileDropdown();
+        populateDeleteProfileDropdown();
         applyProfileBackground();
         updateUndoRedoButtons();
     });
@@ -210,6 +264,31 @@ function renderProfileDropdown() {
     });
 }
 
+function populateDeleteProfileDropdown() {
+    const delSelect = document.getElementById('delete-profile-select');
+    if (!delSelect) return;
+
+    delSelect.innerHTML = '';
+    const keys = Object.keys(profilesMap).filter(k => k !== DEFAULT_PROFILE_KEY);
+
+    if (keys.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Tidak ada profil tambahan untuk dihapus';
+        delSelect.appendChild(opt);
+        delSelect.disabled = true;
+        return;
+    }
+
+    delSelect.disabled = false;
+    keys.forEach(k => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = profilesMap[k].name;
+        delSelect.appendChild(opt);
+    });
+}
+
 function handleProfileChange(newKey) {
     if (!newKey) return;
     if (newKey === VIEW_ALL_PROFILE_KEY && !isAdminAuthenticated) {
@@ -230,6 +309,15 @@ function handleProfileChange(newKey) {
         ? VIEW_ALL_PROFILE_NAME
         : (profilesMap[newKey]?.name || newKey);
     showToast(`Profil: ${label}`);
+}
+
+function sortNotesLockedFirst(list) {
+    return list.sort((a, b) => {
+        const lockA = a.isLocked ? 1 : 0;
+        const lockB = b.isLocked ? 1 : 0;
+        if (lockA !== lockB) return lockB - lockA;
+        return (b.timestamp || 0) - (a.timestamp || 0);
+    });
 }
 
 function subscribeToNotesForCurrentProfile() {
@@ -260,7 +348,7 @@ function subscribeToNotesForCurrentProfile() {
                 });
             });
 
-            combined.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            sortNotesLockedFirst(combined);
             renderNotesList(combined, true);
         });
     } else {
@@ -276,7 +364,8 @@ function subscribeToNotesForCurrentProfile() {
                     ...child.val()
                 });
             });
-            renderNotesList(items.reverse(), false);
+            sortNotesLockedFirst(items);
+            renderNotesList(items, false);
         });
     }
 }
@@ -294,7 +383,7 @@ function renderNotesList(notesArray, showProfileBadge) {
 
     allNotesData.forEach(d => {
         const card = document.createElement('div');
-        card.className = 'note-card';
+        card.className = `note-card ${d.isLocked ? 'locked-card' : ''}`;
 
         let cTheme = colorStyles[d.color || 'white'];
         card.style.backgroundColor = cTheme.bg;
@@ -306,12 +395,16 @@ function renderNotesList(notesArray, showProfileBadge) {
             ? escapeHTML(d.title)
             : (d.content ? escapeHTML(d.content.substring(0, 30).replace(/\n/g, ' ')) + "..." : 'Tanpa Judul');
 
+        const lockIconHtml = d.isLocked
+            ? '<i class="fas fa-lock lock-badge" title="Terkunci"></i>'
+            : '';
+
         const profileName = profilesMap[d._profileKey]?.name || d._profileKey || '';
         const profileSub = showProfileBadge
             ? `<div class="note-profile-tag">Profil: ${escapeHTML(profileName)}</div>`
             : '';
 
-        card.innerHTML = `<div class="note-info"><div class="note-title">${displayTitle}</div>${profileSub}</div><div class="note-date">${formatDate(d.timestamp)}</div>`;
+        card.innerHTML = `<div class="note-info"><div class="note-title-row">${lockIconHtml}<div class="note-title">${displayTitle}</div></div>${profileSub}</div><div class="note-date">${formatDate(d.timestamp)}</div>`;
         grid.appendChild(card);
     });
 }
@@ -348,9 +441,10 @@ function selectProfileBg(hexColor) {
 }
 
 // ==========================================
-// ADMIN LOGIN & BUAT PROFIL BARU
+// ADMIN LOGIN, BUAT PROFIL & HAPUS PROFIL
 // ==========================================
 function openAdminModal() {
+    populateDeleteProfileDropdown();
     document.getElementById('adminModal').classList.remove('hidden');
     refreshAdminModalSections();
 }
@@ -359,22 +453,21 @@ function closeAdminModal() {
     document.getElementById('adminModal').classList.add('hidden');
     document.getElementById('admin-pin-input').value = '';
     document.getElementById('new-profile-name').value = '';
+    document.getElementById('delete-profile-pin').value = '';
 }
 
 function refreshAdminModalSections() {
     const loginSec = document.getElementById('adminLoginSection');
     const createSec = document.getElementById('createProfileSection');
-    const adminBtn = document.getElementById('btn-admin-modal');
+    syncAdminButtonVisual();
 
     if (isAdminAuthenticated) {
         loginSec.classList.add('hidden');
         createSec.classList.remove('hidden');
-        adminBtn.classList.add('admin-active');
         setTimeout(() => document.getElementById('new-profile-name').focus(), 50);
     } else {
         loginSec.classList.remove('hidden');
         createSec.classList.add('hidden');
-        adminBtn.classList.remove('admin-active');
         setTimeout(() => document.getElementById('admin-pin-input').focus(), 50);
     }
 }
@@ -383,10 +476,12 @@ function verifyAdminLogin() {
     const pin = document.getElementById('admin-pin-input').value;
     if (pin === ADMIN_PIN) {
         isAdminAuthenticated = true;
+        localStorage.setItem(DEVICE_ADMIN_STORAGE_KEY, 'true');
         document.getElementById('admin-pin-input').value = '';
         renderProfileDropdown();
+        populateDeleteProfileDropdown();
         refreshAdminModalSections();
-        showToast("Login admin berhasil!");
+        showToast("Login admin aktif di perangkat ini!");
     } else {
         showToast("PIN admin salah!", "error");
     }
@@ -394,12 +489,14 @@ function verifyAdminLogin() {
 
 function logoutAdmin() {
     isAdminAuthenticated = false;
+    localStorage.setItem(DEVICE_ADMIN_STORAGE_KEY, 'false');
     const wasViewingAll = currentProfileKey === VIEW_ALL_PROFILE_KEY;
     if (wasViewingAll) {
         const saved = localStorage.getItem(DEVICE_PROFILE_STORAGE_KEY);
         currentProfileKey = (saved && saved !== VIEW_ALL_PROFILE_KEY && profilesMap[saved])
             ? saved
             : DEFAULT_PROFILE_KEY;
+        localStorage.setItem(DEVICE_PROFILE_STORAGE_KEY, currentProfileKey);
     }
     renderProfileDropdown();
     refreshAdminModalSections();
@@ -441,6 +538,128 @@ function createNewProfile() {
         showToast(`Profil "${rawName}" dibuat!`);
     }).catch(() => {
         showToast("Gagal membuat profil di Firebase.", "error");
+    });
+}
+
+function deleteSelectedProfile() {
+    if (!isAdminAuthenticated) {
+        return showToast("Silakan login admin terlebih dahulu!", "error");
+    }
+
+    const pinInput = document.getElementById('delete-profile-pin');
+    const enteredPin = pinInput ? pinInput.value : '';
+    if (enteredPin !== ADMIN_PIN) {
+        return showToast("PIN admin salah! Penghapusan profil dibatalkan.", "error");
+    }
+
+    const delSelect = document.getElementById('delete-profile-select');
+    const targetKey = delSelect ? delSelect.value : '';
+    if (!targetKey || targetKey === DEFAULT_PROFILE_KEY || !profilesMap[targetKey]) {
+        return showToast("Pilih profil yang valid untuk dihapus.", "error");
+    }
+
+    const deletedName = profilesMap[targetKey].name || targetKey;
+
+    Promise.all([
+        db.ref(`${PROFILES_PATH}/${targetKey}`).remove(),
+        db.ref(getNotesPath(targetKey)).remove()
+    ]).then(() => {
+        if (currentProfileKey === targetKey) {
+            currentProfileKey = DEFAULT_PROFILE_KEY;
+            localStorage.setItem(DEVICE_PROFILE_STORAGE_KEY, currentProfileKey);
+            applyProfileBackground();
+            subscribeToNotesForCurrentProfile();
+        }
+        delete profileHistory[targetKey];
+        updateUndoRedoButtons();
+        if (pinInput) pinInput.value = '';
+        showToast(`Profil "${deletedName}" dihapus!`);
+    }).catch(() => {
+        showToast("Gagal menghapus profil.", "error");
+    });
+}
+
+// ==========================================
+// KUNCI TEXT & VERIFIKASI PIN HAPUS
+// ==========================================
+function syncLockIcon(iconId, btnId, locked) {
+    const iconEl = document.getElementById(iconId);
+    const btnEl = document.getElementById(btnId);
+    if (iconEl) {
+        iconEl.classList.remove('fa-lock', 'fa-lock-open');
+        iconEl.classList.add(locked ? 'fa-lock' : 'fa-lock-open');
+    }
+    if (btnEl) {
+        if (locked) btnEl.classList.add('lock-active');
+        else btnEl.classList.remove('lock-active');
+    }
+}
+
+function toggleFormLock() {
+    currentLocked = !currentLocked;
+    syncLockIcon('icon-lock-form', 'btn-toggle-lock-form', currentLocked);
+    showToast(currentLocked ? "Catatan dikunci (akan di urutan teratas)" : "Kunci catatan dibuka");
+}
+
+function toggleDetailLock() {
+    if (!selectedNoteKey) return;
+    const targetProfile = selectedNoteProfileKey || currentProfileKey;
+    const nextLocked = !currentLocked;
+
+    db.ref(`${getNotesPath(targetProfile)}/${selectedNoteKey}`).update({ isLocked: nextLocked }).then(() => {
+        currentLocked = nextLocked;
+        if (currentNoteData) currentNoteData.isLocked = nextLocked;
+        syncLockIcon('icon-lock-detail', 'btn-toggle-lock-detail', currentLocked);
+        showToast(nextLocked ? "Catatan dikunci & dipindah ke atas" : "Kunci catatan dibuka");
+    });
+}
+
+function openPinVerifyModal(actionObj) {
+    pendingLockedDeleteAction = actionObj;
+    const input = document.getElementById('delete-note-pin-input');
+    if (input) input.value = '';
+    document.getElementById('pinVerifyModal').classList.remove('hidden');
+    setTimeout(() => { if (input) input.focus(); }, 60);
+}
+
+function closePinVerifyModal() {
+    document.getElementById('pinVerifyModal').classList.add('hidden');
+    const input = document.getElementById('delete-note-pin-input');
+    if (input) input.value = '';
+    pendingLockedDeleteAction = null;
+}
+
+function confirmLockedNoteDelete() {
+    const input = document.getElementById('delete-note-pin-input');
+    const pin = input ? input.value : '';
+    if (pin !== ADMIN_PIN) {
+        return showToast("PIN salah! Catatan terkunci tidak dihapus.", "error");
+    }
+
+    const actionObj = pendingLockedDeleteAction;
+    closePinVerifyModal();
+    if (!actionObj || !actionObj.noteKey) return;
+
+    executeNoteDeletion(actionObj.mode, actionObj.profileKey, actionObj.noteKey, actionObj.snapshot);
+}
+
+function executeNoteDeletion(mode, targetProfile, noteKey, snapshotCopy) {
+    db.ref(`${getNotesPath(targetProfile)}/${noteKey}`).remove().then(() => {
+        if (snapshotCopy) {
+            recordUndoAction({
+                type: 'delete',
+                profileKey: targetProfile,
+                noteKey: noteKey,
+                deletedData: snapshotCopy
+            }, currentProfileKey);
+        }
+        if (mode === 'detail') {
+            viewDetail.classList.add('hidden');
+            viewList.classList.remove('hidden');
+            showToast("Catatan terkunci dihapus.");
+        } else {
+            showToast("Catatan terkunci dihapus!");
+        }
     });
 }
 
@@ -551,23 +770,23 @@ function handleQuickCopyDelete() {
             title: deletedObj.title,
             content: deletedObj.content,
             timestamp: deletedObj.timestamp,
-            color: deletedObj.color || 'white'
+            color: deletedObj.color || 'white',
+            isLocked: Boolean(deletedObj.isLocked)
         } : null;
 
         resetQuickButton();
         
         if (target && target.noteKey) {
-            db.ref(`${getNotesPath(target.profileKey)}/${target.noteKey}`).remove().then(() => {
-                if (snapshotCopy) {
-                    recordUndoAction({
-                        type: 'delete',
-                        profileKey: target.profileKey,
-                        noteKey: target.noteKey,
-                        deletedData: snapshotCopy
-                    }, currentProfileKey);
-                }
-                showToast("Catatan terlama dihapus!"); 
-            });
+            if (deletedObj && deletedObj.isLocked) {
+                openPinVerifyModal({
+                    mode: 'quick',
+                    profileKey: target.profileKey,
+                    noteKey: target.noteKey,
+                    snapshot: snapshotCopy
+                });
+                return;
+            }
+            executeNoteDeletion('quick', target.profileKey, target.noteKey, snapshotCopy);
         }
     }
 }
@@ -616,10 +835,12 @@ function selectColor(c) {
 }
 
 window.onclick = function(event) {
+    closeTopMenuPopover();
     if (event.target.id === 'colorModal') { closeColorModal(); }
     if (event.target.id === 'profileBgModal') { closeProfileBgModal(); }
     if (event.target.id === 'adminModal') { closeAdminModal(); }
-}
+    if (event.target.id === 'pinVerifyModal') { closePinVerifyModal(); }
+};
 
 // ==========================================
 // NAVIGASI VIEW
@@ -629,10 +850,13 @@ function openAddForm() {
         return showToast("Pilih profil spesifik untuk menambah catatan baru", "warning");
     }
 
+    closeTopMenuPopover();
     isEditingNote = false; selectedNoteKey = null; selectedNoteProfileKey = currentProfileKey; currentNoteData = null;
     
     currentColor = 'white';
+    currentLocked = false;
     document.getElementById('color-square').style.backgroundColor = colorStyles['white'].square;
+    syncLockIcon('icon-lock-form', 'btn-toggle-lock-form', false);
     
     document.getElementById('editor-date').innerText = formatDate(Date.now());
     document.getElementById('note-title').value = "";
@@ -648,10 +872,12 @@ function cancelForm() {
 }
 
 function openDetail(key, data, noteProfileKey = currentProfileKey) {
+    closeTopMenuPopover();
     selectedNoteKey = key;
     selectedNoteProfileKey = noteProfileKey;
     currentNoteData = { ...data };
     currentNoteRawContent = data.content;
+    currentLocked = Boolean(data.isLocked);
     
     document.getElementById('view-date').innerText = formatDate(data.timestamp);
     document.getElementById('view-title').value = data.title || "";
@@ -659,6 +885,7 @@ function openDetail(key, data, noteProfileKey = currentProfileKey) {
     let savedColor = data.color || 'white';
     currentColor = savedColor;
     document.getElementById('view-color-square').style.backgroundColor = colorStyles[savedColor].square;
+    syncLockIcon('icon-lock-detail', 'btn-toggle-lock-detail', currentLocked);
     
     document.getElementById('view-content').innerText = data.content;
     
@@ -672,7 +899,9 @@ function editFromDetail() {
     isEditingNote = true;
     
     currentColor = currentNoteData.color || 'white';
+    currentLocked = Boolean(currentNoteData.isLocked);
     document.getElementById('color-square').style.backgroundColor = colorStyles[currentColor].square;
+    syncLockIcon('icon-lock-form', 'btn-toggle-lock-form', currentLocked);
     
     document.getElementById('editor-date').innerText = formatDate(Date.now());
     document.getElementById('note-title').value = (currentNoteData.title === "Tanpa Judul") ? "" : currentNoteData.title;
@@ -714,13 +943,20 @@ function saveNote() {
 }
 
 function executeSave(title, content, targetProfile) {
-    const data = { title: title, content: content, timestamp: Date.now(), color: currentColor };
+    const data = {
+        title: title,
+        content: content,
+        timestamp: Date.now(),
+        color: currentColor,
+        isLocked: Boolean(currentLocked)
+    };
     const isEdit = Boolean(isEditingNote && selectedNoteKey);
     const beforeSnapshot = isEdit && currentNoteData ? {
         title: currentNoteData.title,
         content: currentNoteData.content,
         timestamp: currentNoteData.timestamp,
-        color: currentNoteData.color || 'white'
+        color: currentNoteData.color || 'white',
+        isLocked: Boolean(currentNoteData.isLocked)
     } : null;
 
     const promise = isEdit
@@ -760,28 +996,28 @@ function handleDeleteTap() {
         clearTimeout(deleteTimer);
         const keyToDelete = selectedNoteKey;
         const targetProfile = selectedNoteProfileKey || currentProfileKey;
+        const isLockedNote = Boolean(currentNoteData && currentNoteData.isLocked);
         const snapshotCopy = currentNoteData ? {
             title: currentNoteData.title,
             content: currentNoteData.content,
             timestamp: currentNoteData.timestamp,
-            color: currentNoteData.color || 'white'
+            color: currentNoteData.color || 'white',
+            isLocked: isLockedNote
         } : null;
 
         resetDeleteButton();
+
+        if (isLockedNote) {
+            openPinVerifyModal({
+                mode: 'detail',
+                profileKey: targetProfile,
+                noteKey: keyToDelete,
+                snapshot: snapshotCopy
+            });
+            return;
+        }
         
-        db.ref(`${getNotesPath(targetProfile)}/${keyToDelete}`).remove().then(() => { 
-            if (keyToDelete && snapshotCopy) {
-                recordUndoAction({
-                    type: 'delete',
-                    profileKey: targetProfile,
-                    noteKey: keyToDelete,
-                    deletedData: snapshotCopy
-                }, currentProfileKey);
-            }
-            viewDetail.classList.add('hidden'); 
-            viewList.classList.remove('hidden'); 
-            showToast("Catatan dihapus."); 
-        });
+        executeNoteDeletion('detail', targetProfile, keyToDelete, snapshotCopy);
     }
 }
 
