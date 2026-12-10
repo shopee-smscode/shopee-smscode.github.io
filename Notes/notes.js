@@ -274,7 +274,6 @@ function performAutoSave() {
         isLocked: Boolean(currentLocked)
     };
 
-    // Jika catatan baru, buat key secara sinkron sebelum kirim agar tidak pernah dobel
     let isCreatingNew = false;
     if (!selectedNoteKey) {
         const newRef = db.ref(getNotesPath(targetProfile)).push();
@@ -288,7 +287,6 @@ function performAutoSave() {
     const noteRef = db.ref(`${getNotesPath(targetProfile)}/${selectedNoteKey}`);
     const writePromise = isCreatingNew ? noteRef.set(data) : noteRef.update(data);
 
-    // Perbarui state lokal langsung agar sinkron saat penutupan mendadak
     currentNoteData = { ...(currentNoteData || {}), ...data };
     currentNoteRawContent = rawContent;
 
@@ -460,71 +458,229 @@ function initEditorUndoListeners() {
 }
 
 // ==========================================
-// DOUBLE CLICK / DOUBLE TAP EDIT DENGAN POSISI KURSOR AKURAT
+// DOUBLE CLICK / DOUBLE TAP EDIT DENGAN POSISI KURSOR PRESISI (RANGE)
 // ==========================================
-function getCaretOffsetFromPoint(containerEl, clientX, clientY) {
-    const text = containerEl.textContent || "";
-    if (!text.length) return { offset: 0, isOutsideText: true };
-
-    const textNode = containerEl.firstChild;
-    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) {
-        return { offset: text.length, isOutsideText: true };
+function getNextCharIndex(text, index) {
+    if (index >= text.length) return text.length;
+    const code = text.charCodeAt(index);
+    let next = index + 1;
+    // Surrogate pair (emoji, dll)
+    if (code >= 0xD800 && code <= 0xDBFF && next < text.length) {
+        const low = text.charCodeAt(next);
+        if (low >= 0xDC00 && low <= 0xDFFF) {
+            next++;
+        }
     }
-
-    // 1. Cek batas vertikal seluruh blok teks
-    const fullRange = document.createRange();
-    fullRange.selectNodeContents(textNode);
-    const fullRect = fullRange.getBoundingClientRect();
-
-    if (clientY > fullRect.bottom + 8 || clientY < fullRect.top - 8) {
-        return { offset: text.length, isOutsideText: true };
-    }
-
-    // 2. Cek apakah titik tap jatuh di dalam baris teks (bukan area kosong di luar teks)
-    const lineRects = fullRange.getClientRects();
-    let isInsideAnyLine = false;
-    const HORIZONTAL_TOLERANCE = 18;
-    const VERTICAL_TOLERANCE = 6;
-
-    for (let i = 0; i < lineRects.length; i++) {
-        const r = lineRects[i];
-        if (clientY >= r.top - VERTICAL_TOLERANCE && clientY <= r.bottom + VERTICAL_TOLERANCE) {
-            const effectiveRight = r.width > 0 ? r.right + HORIZONTAL_TOLERANCE : r.left + 28;
-            if (clientX >= r.left - HORIZONTAL_TOLERANCE && clientX <= effectiveRight) {
-                isInsideAnyLine = true;
-                break;
+    // Variation selector / ZWJ combiner
+    while (next < text.length && (text.charCodeAt(next) === 0xFE0F || text.charCodeAt(next) === 0x200D)) {
+        next++;
+        if (text.charCodeAt(next - 1) === 0x200D && next < text.length) {
+            const c2 = text.charCodeAt(next);
+            next++;
+            if (c2 >= 0xD800 && c2 <= 0xDBFF && next < text.length) {
+                const l2 = text.charCodeAt(next);
+                if (l2 >= 0xDC00 && l2 <= 0xDFFF) next++;
             }
         }
     }
+    return next;
+}
 
-    if (!isInsideAnyLine) {
+function findCharOffsetInLogicalLine(textNode, text, lineStart, lineEnd, clientX, clientY, fontSizePx) {
+    const chars = [];
+    let pos = lineStart;
+    while (pos < lineEnd) {
+        const next = getNextCharIndex(text, pos);
+        chars.push({ start: pos, end: next });
+        pos = next;
+    }
+    if (chars.length === 0) return lineStart;
+
+    const range = document.createRange();
+    const measureChar = (c) => {
+        range.setStart(textNode, c.start);
+        range.setEnd(textNode, c.end);
+        return range.getBoundingClientRect();
+    };
+
+    // Jika baris panjang (terbungkus banyak baris visual), persempit dulu dengan binary search vertikal
+    let scanStart = 0;
+    let scanEnd = chars.length - 1;
+    if (chars.length > 150) {
+        let lo = 0, hi = chars.length - 1, found = 0;
+        while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            const r = measureChar(chars[mid]);
+            if (r.top <= clientY) {
+                found = mid;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        scanStart = Math.max(0, found - 80);
+        scanEnd = Math.min(chars.length - 1, found + 80);
+    }
+
+    const measured = [];
+    let bestRowDist = Infinity;
+    let bestRowCenterY = 0;
+
+    for (let i = scanStart; i <= scanEnd; i++) {
+        const r = measureChar(chars[i]);
+        if (r.height === 0 && r.width === 0) continue;
+        const cy = (r.top + r.bottom) / 2;
+        const dy = Math.abs(clientY - cy);
+        measured.push({ char: chars[i], rect: r, cy: cy });
+        if (dy < bestRowDist) {
+            bestRowDist = dy;
+            bestRowCenterY = cy;
+        }
+    }
+
+    if (measured.length === 0) return lineEnd;
+
+    const rowTolerance = Math.max(6, fontSizePx * 0.55);
+    const rowChars = measured.filter(m => Math.abs(m.cy - bestRowCenterY) <= rowTolerance);
+    if (rowChars.length === 0) return lineEnd;
+
+    const first = rowChars[0];
+    const last = rowChars[rowChars.length - 1];
+    if (clientX <= first.rect.left) return first.char.start;
+    if (clientX >= last.rect.right) return last.char.end;
+
+    let closest = rowChars[0];
+    let minDx = Infinity;
+    for (let i = 0; i < rowChars.length; i++) {
+        const m = rowChars[i];
+        if (clientX >= m.rect.left && clientX <= m.rect.right) {
+            const midX = (m.rect.left + m.rect.right) / 2;
+            return clientX < midX ? m.char.start : m.char.end;
+        }
+        const cx = (m.rect.left + m.rect.right) / 2;
+        const dx = Math.abs(clientX - cx);
+        if (dx < minDx) {
+            minDx = dx;
+            closest = m;
+        }
+    }
+
+    const closestMidX = (closest.rect.left + closest.rect.right) / 2;
+    return clientX < closestMidX ? closest.char.start : closest.char.end;
+}
+
+function getCaretOffsetFromPoint(containerEl, clientX, clientY) {
+    if (containerEl.childNodes.length > 1) containerEl.normalize();
+    const text = containerEl.textContent || "";
+    const textNode = containerEl.firstChild;
+
+    if (!text.length || !textNode || textNode.nodeType !== Node.TEXT_NODE) {
         return { offset: text.length, isOutsideText: true };
     }
 
-    // 3. Ambil offset karakter persis di titik tap
-    let caretNode = null;
-    let caretOffset = null;
+    const cs = window.getComputedStyle(containerEl);
+    const fontSizePx = parseFloat(cs.fontSize) || 16;
+    const lineHeightPx = parseFloat(cs.lineHeight) || (fontSizePx * 1.6);
 
-    if (typeof document.caretRangeFromPoint === 'function') {
-        const range = document.caretRangeFromPoint(clientX, clientY);
-        if (range) {
-            caretNode = range.startContainer;
-            caretOffset = range.startOffset;
-        }
-    } else if (typeof document.caretPositionFromPoint === 'function') {
-        const pos = document.caretPositionFromPoint(clientX, clientY);
-        if (pos) {
-            caretNode = pos.offsetNode;
-            caretOffset = pos.offset;
+    // Bangun indeks semua baris logis (dipisahkan oleh \n)
+    const lines = [];
+    const nonEmptyIndices = [];
+    let lineStart = 0;
+    for (let i = 0; i <= text.length; i++) {
+        if (i === text.length || text.charCodeAt(i) === 10) {
+            const idx = lines.length;
+            lines.push({ start: lineStart, end: i });
+            if (i > lineStart) nonEmptyIndices.push(idx);
+            lineStart = i + 1;
         }
     }
 
-    if (caretNode === textNode && typeof caretOffset === 'number') {
-        const clamped = Math.max(0, Math.min(text.length, caretOffset));
-        return { offset: clamped, isOutsideText: false };
+    if (nonEmptyIndices.length === 0) {
+        return { offset: text.length, isOutsideText: true };
     }
 
-    return { offset: text.length, isOutsideText: true };
+    const measureRange = document.createRange();
+    const rectCache = {};
+    const measureLine = (lineIdx) => {
+        if (rectCache[lineIdx]) return rectCache[lineIdx];
+        const ln = lines[lineIdx];
+        measureRange.setStart(textNode, ln.start);
+        measureRange.setEnd(textNode, ln.end);
+        const r = measureRange.getBoundingClientRect();
+        rectCache[lineIdx] = r;
+        return r;
+    };
+
+    const firstRect = measureLine(nonEmptyIndices[0]);
+    const lastRect = measureLine(nonEmptyIndices[nonEmptyIndices.length - 1]);
+
+    // Tap di area kosong di bawah seluruh teks -> akhir baris terakhir
+    if (clientY > lastRect.bottom + (lineHeightPx * 0.65)) {
+        return { offset: text.length, isOutsideText: true };
+    }
+
+    // Tap di atas baris pertama -> awal baris pertama
+    if (clientY < firstRect.top - (lineHeightPx * 0.65)) {
+        return { offset: 0, isOutsideText: false };
+    }
+
+    // Binary search baris non-kosong yang posisinya paling sesuai dengan clientY
+    let lo = 0;
+    let hi = nonEmptyIndices.length - 1;
+    let matchPos = 0;
+    while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const r = measureLine(nonEmptyIndices[mid]);
+        if (r.top <= clientY) {
+            matchPos = mid;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+
+    const idxA = nonEmptyIndices[matchPos];
+    const rectA = measureLine(idxA);
+    let chosenLineIdx = idxA;
+
+    if (clientY > rectA.bottom && matchPos + 1 < nonEmptyIndices.length) {
+        const idxB = nonEmptyIndices[matchPos + 1];
+        const rectB = measureLine(idxB);
+
+        if (idxB - idxA > 1) {
+            // Ada baris kosong di antara idxA dan idxB
+            const nearGap = lineHeightPx * 0.35;
+            if (clientY <= rectA.bottom + nearGap) {
+                chosenLineIdx = idxA;
+            } else if (clientY >= rectB.top - nearGap) {
+                chosenLineIdx = idxB;
+            } else {
+                const emptyCount = idxB - idxA - 1;
+                const span = Math.max(1, rectB.top - rectA.bottom);
+                const ratio = Math.max(0, Math.min(0.9999, (clientY - rectA.bottom) / span));
+                const emptyLineIdx = idxA + 1 + Math.floor(ratio * emptyCount);
+                return { offset: lines[emptyLineIdx].start, isOutsideText: false };
+            }
+        } else {
+            // Dua baris berdekatan, pilih yang paling dekat secara vertikal
+            const distA = Math.abs(clientY - rectA.bottom);
+            const distB = Math.abs(clientY - rectB.top);
+            chosenLineIdx = distA <= distB ? idxA : idxB;
+        }
+    }
+
+    const chosenLine = lines[chosenLineIdx];
+    const exactOffset = findCharOffsetInLogicalLine(
+        textNode,
+        text,
+        chosenLine.start,
+        chosenLine.end,
+        clientX,
+        clientY,
+        fontSizePx
+    );
+
+    return { offset: exactOffset, isOutsideText: false };
 }
 
 function triggerDoubleTapEdit(targetType, clientX, clientY) {
@@ -532,8 +688,12 @@ function triggerDoubleTapEdit(targetType, clientX, clientY) {
 
     const viewContentEl = document.getElementById('view-content');
     const savedScrollTop = viewContentEl ? viewContentEl.scrollTop : 0;
+    const viewContentRect = viewContentEl ? viewContentEl.getBoundingClientRect() : { top: 0 };
+    const tappedContentY = (typeof clientY === 'number')
+        ? (savedScrollTop + (clientY - viewContentRect.top))
+        : savedScrollTop;
 
-    // Hitung posisi kursor SEBELUM #viewDetail disembunyikan
+    // Hitung posisi kursor tepat SEBELUM #viewDetail disembunyikan
     let caretInfo = { offset: (currentNoteRawContent || "").length, isOutsideText: true };
     if (targetType === 'content' && viewContentEl && typeof clientX === 'number' && typeof clientY === 'number') {
         caretInfo = getCaretOffsetFromPoint(viewContentEl, clientX, clientY);
@@ -561,30 +721,48 @@ function triggerDoubleTapEdit(targetType, clientX, clientY) {
             ? noteContentEl.value.length
             : Math.max(0, Math.min(noteContentEl.value.length, caretInfo.offset));
 
-        noteContentEl.scrollTop = savedScrollTop;
+        const applyCaretAndScroll = () => {
+            try {
+                noteContentEl.selectionStart = targetOffset;
+                noteContentEl.selectionEnd = targetOffset;
+                noteContentEl.setSelectionRange(targetOffset, targetOffset);
+            } catch (e) {}
 
+            if (caretInfo.isOutsideText) {
+                noteContentEl.scrollTop = noteContentEl.scrollHeight;
+            } else {
+                const maxVisibleBottom = savedScrollTop + noteContentEl.clientHeight - 80;
+                if (tappedContentY > maxVisibleBottom) {
+                    noteContentEl.scrollTop = Math.max(0, tappedContentY - (noteContentEl.clientHeight * 0.4));
+                } else {
+                    noteContentEl.scrollTop = savedScrollTop;
+                }
+            }
+        };
+
+        noteContentEl.scrollTop = savedScrollTop;
+        try { noteContentEl.setSelectionRange(targetOffset, targetOffset); } catch (e) {}
         try {
             noteContentEl.focus({ preventScroll: true });
         } catch (e) {
             noteContentEl.focus();
         }
+        applyCaretAndScroll();
 
-        try {
-            noteContentEl.setSelectionRange(targetOffset, targetOffset);
-        } catch (e) {}
+        // Jaga posisi kursor saat keyboard Android (IME) muncul agar tidak melompat ke akhir note
+        let caretGuardCancelled = false;
+        const cancelGuard = () => { caretGuardCancelled = true; };
+        noteContentEl.addEventListener('touchstart', cancelGuard, { once: true, passive: true });
+        noteContentEl.addEventListener('mousedown', cancelGuard, { once: true });
+        noteContentEl.addEventListener('keydown', cancelGuard, { once: true });
+        noteContentEl.addEventListener('input', cancelGuard, { once: true });
 
-        const applyScrollPosition = () => {
-            if (caretInfo.isOutsideText) {
-                noteContentEl.scrollTop = noteContentEl.scrollHeight;
-            } else {
-                noteContentEl.scrollTop = savedScrollTop;
-            }
-        };
-
-        applyScrollPosition();
-        requestAnimationFrame(() => {
-            try { noteContentEl.setSelectionRange(targetOffset, targetOffset); } catch (e) {}
-            applyScrollPosition();
+        [0, 50, 140].forEach(delay => {
+            setTimeout(() => {
+                if (caretGuardCancelled || viewForm.classList.contains('hidden')) return;
+                if (document.activeElement !== noteContentEl) return;
+                applyCaretAndScroll();
+            }, delay);
         });
     }
 }
@@ -624,7 +802,7 @@ function attachDoubleTapEditListener(el, targetType) {
         const delta = now - lastDetailTapTime;
         const dist = Math.hypot(tapX - lastDetailTapX, tapY - lastDetailTapY);
 
-        if (delta > 0 && delta <= 300 && dist <= 45) {
+        if (delta > 0 && delta <= 320 && dist <= 45) {
             e.preventDefault();
             lastDetailTapTime = 0;
             lastTouchEditTrigger = now;
@@ -1703,7 +1881,6 @@ function executeSave(title, content, targetProfile, savedScrollTop = 0) {
         isEditingNote = false;
         autoGeneratedTitle = null;
 
-        // Tetap berada di dalam tampilan note (mode Dilihat), tidak menutup ke daftar
         showSavedNoteInDetail(noteKey, data, targetProfile, savedScrollTop);
         showToast("Catatan tersimpan!"); 
     });
