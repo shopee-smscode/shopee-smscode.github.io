@@ -323,9 +323,18 @@
             padding: 8px;
         }
         
-        .editor-subheader { display: flex; justify-content: space-between; padding: 8px 16px; font-size: 12px; color: #888; background-color: #fff; flex-shrink: 0; }
+        .editor-subheader {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 16px;
+            font-size: 12px;
+            color: #666666;
+            background-color: #ffffff;
+            flex-shrink: 0;
+            transition: background-color 0.2s ease;
+        }
         
-        /* KERTAS POLOS: MONOSPACE & PERTAHANKAN SPASI (SAMA SEPERTI MODE EDIT) */
+        /* KERTAS POLOS: MONOSPACE, PERTAHANKAN SPASI & IKUTI WARNA CATATAN */
         .lined-bg {
             flex: 1; width: 100%; border: none; background-color: #ffffff;
             font-family: monospace;
@@ -334,10 +343,55 @@
             overflow-wrap: break-word;
             tab-size: 4;
             line-height: 1.6; 
-            padding: 16px; 
+            padding: 16px 16px 84px 16px; 
             font-size: var(--note-font-size); 
             resize: none; outline: none; color: #333; box-sizing: border-box;
-            overflow-y: auto; 
+            overflow-y: auto;
+            transition: background-color 0.2s ease;
+        }
+
+        /* BAR UNDO & REDO MENGAMBANG DI TENGAH BAWAH */
+        .floating-undo-bar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(51, 51, 51, 0.92);
+            padding: 6px 12px;
+            border-radius: 999px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+            z-index: 120;
+            backdrop-filter: blur(4px);
+        }
+        .floating-undo-btn {
+            background: transparent;
+            color: #ffffff;
+            border: none;
+            min-width: 44px;
+            height: 36px;
+            border-radius: 999px;
+            font-size: 16px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.15s, transform 0.1s, opacity 0.15s;
+        }
+        .floating-undo-btn:active:not(:disabled) {
+            background: rgba(255,255,255,0.2);
+            transform: scale(0.92);
+        }
+        .floating-undo-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .floating-undo-divider {
+            width: 1px;
+            height: 20px;
+            background: rgba(255,255,255,0.24);
         }
 
         /* MODAL RAPI & MODERN */
@@ -440,9 +494,9 @@
             margin-bottom: 12px;
         }
 
-        /* TOAST */
-        .toast { visibility: hidden; min-width: 210px; max-width: 90%; background-color: #323232; color: #fff; text-align: center; border-radius: 8px; padding: 12px 16px; position: fixed; z-index: 999999; left: 50%; transform: translateX(-50%); bottom: 24px; font-size: 14px; opacity: 0; transition: 0.3s; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
-        .toast.show { visibility: visible; opacity: 1; bottom: 40px; }
+        /* TOAST (DI ATAS BAR MENGAMBANG) */
+        .toast { visibility: hidden; min-width: 210px; max-width: 90%; background-color: #323232; color: #fff; text-align: center; border-radius: 8px; padding: 12px 16px; position: fixed; z-index: 999999; left: 50%; transform: translateX(-50%); bottom: 68px; font-size: 14px; opacity: 0; transition: 0.3s; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+        .toast.show { visibility: visible; opacity: 1; bottom: 84px; }
     </style>
 </head>
 <body>
@@ -525,12 +579,23 @@
             </div>
         </div>
         
-        <div class="editor-subheader">
+        <div id="form-subheader" class="editor-subheader">
             <span id="editor-status">Suntingan</span>
             <span id="editor-date"></span>
         </div>
         
         <textarea id="note-content" class="lined-bg" placeholder="Ketik catatan di sini..."></textarea>
+
+        <!-- UNDO & REDO MENGAMBANG DI TENGAH BAWAH (EDITOR TEKS) -->
+        <div class="floating-undo-bar">
+            <button type="button" id="btn-editor-undo" class="floating-undo-btn" onclick="performEditorUndo()" disabled title="Undo Teks">
+                <i class="fas fa-undo"></i>
+            </button>
+            <div class="floating-undo-divider"></div>
+            <button type="button" id="btn-editor-redo" class="floating-undo-btn" onclick="performEditorRedo()" disabled title="Redo Teks">
+                <i class="fas fa-redo"></i>
+            </button>
+        </div>
     </div>
 
     <!-- HALAMAN 3: LIHAT DETAIL DENGAN BARIS AKSI IKON -->
@@ -550,12 +615,23 @@
             </div>
         </div>
         
-        <div class="editor-subheader">
+        <div id="detail-subheader" class="editor-subheader">
             <span>Dilihat</span>
             <span id="view-date"></span>
         </div>
         
         <div id="view-content" class="lined-bg"></div>
+
+        <!-- UNDO & REDO MENGAMBANG DI TENGAH BAWAH (DETAIL CATATAN) -->
+        <div class="floating-undo-bar">
+            <button type="button" id="btn-detail-undo" class="floating-undo-btn" onclick="performUndo()" disabled title="Undo">
+                <i class="fas fa-undo"></i>
+            </button>
+            <div class="floating-undo-divider"></div>
+            <button type="button" id="btn-detail-redo" class="floating-undo-btn" onclick="performRedo()" disabled title="Redo">
+                <i class="fas fa-redo"></i>
+            </button>
+        </div>
     </div>
 
     <!-- MODAL PILIH WARNA CATATAN -->

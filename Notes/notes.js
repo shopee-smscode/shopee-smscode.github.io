@@ -61,9 +61,22 @@ let quickDeletePending = false;
 let quickDeleteTimer = null;
 let quickDeleteTarget = null;
 
-// State Undo / Redo per profil
+// State Undo / Redo per profil (Database)
 const profileHistory = {};
 let isApplyingHistory = false;
+
+// State Undo / Redo di dalam Editor Teks (#viewForm)
+let editorHistory = [];
+let editorHistoryIndex = -1;
+let isEditorBursting = false;
+let editorBurstTimer = null;
+let isApplyingEditorHistory = false;
+
+// State Double Click / Double Tap Edit
+let lastDetailTapTime = 0;
+let lastDetailTapX = 0;
+let lastDetailTapY = 0;
+let lastTouchEditTrigger = 0;
 
 const colorStyles = {
     'white': { bg: '#ffffff', border: 'transparent', square: '#ffffff' },
@@ -101,10 +114,18 @@ function getHistoryBucket(profileKey = currentProfileKey) {
 
 function updateUndoRedoButtons() {
     const bucket = getHistoryBucket(currentProfileKey);
+    const disableUndo = bucket.undoStack.length === 0;
+    const disableRedo = bucket.redoStack.length === 0;
+
     const undoBtn = document.getElementById('btn-undo');
     const redoBtn = document.getElementById('btn-redo');
-    if (undoBtn) undoBtn.disabled = bucket.undoStack.length === 0;
-    if (redoBtn) redoBtn.disabled = bucket.redoStack.length === 0;
+    const detailUndoBtn = document.getElementById('btn-detail-undo');
+    const detailRedoBtn = document.getElementById('btn-detail-redo');
+
+    if (undoBtn) undoBtn.disabled = disableUndo;
+    if (redoBtn) redoBtn.disabled = disableRedo;
+    if (detailUndoBtn) detailUndoBtn.disabled = disableUndo;
+    if (detailRedoBtn) detailRedoBtn.disabled = disableRedo;
 }
 
 function recordUndoAction(action, targetProfileKey = currentProfileKey) {
@@ -130,6 +151,215 @@ function applyProfileBackground() {
     const swatch = document.getElementById('profile-bg-swatch');
     if (grid) grid.style.backgroundColor = bg;
     if (swatch) swatch.style.backgroundColor = bg;
+}
+
+// ==========================================
+// TERAPKAN WARNA CATATAN KE BACKGROUND TEKS
+// ==========================================
+function applyFormColorTheme(colorKey) {
+    const theme = colorStyles[colorKey || 'white'] || colorStyles['white'];
+    const square = document.getElementById('color-square');
+    const contentEl = document.getElementById('note-content');
+    const subheaderEl = document.getElementById('form-subheader');
+
+    if (square) square.style.backgroundColor = theme.square;
+    if (contentEl) contentEl.style.backgroundColor = theme.bg;
+    if (subheaderEl) subheaderEl.style.backgroundColor = theme.bg;
+}
+
+function applyDetailColorTheme(colorKey) {
+    const theme = colorStyles[colorKey || 'white'] || colorStyles['white'];
+    const square = document.getElementById('view-color-square');
+    const contentEl = document.getElementById('view-content');
+    const subheaderEl = document.getElementById('detail-subheader');
+
+    if (square) square.style.backgroundColor = theme.square;
+    if (contentEl) contentEl.style.backgroundColor = theme.bg;
+    if (subheaderEl) subheaderEl.style.backgroundColor = theme.bg;
+}
+
+// ==========================================
+// UNDO & REDO KHUSUS EDITOR TEKS (#viewForm)
+// ==========================================
+function updateEditorUndoRedoButtons() {
+    const undoBtn = document.getElementById('btn-editor-undo');
+    const redoBtn = document.getElementById('btn-editor-redo');
+    if (undoBtn) undoBtn.disabled = editorHistoryIndex <= 0;
+    if (redoBtn) redoBtn.disabled = editorHistoryIndex >= editorHistory.length - 1;
+}
+
+function resetEditorHistory(initialTitle, initialContent) {
+    if (editorBurstTimer) clearTimeout(editorBurstTimer);
+    isEditorBursting = false;
+    editorHistory = [{ title: initialTitle || '', content: initialContent || '' }];
+    editorHistoryIndex = 0;
+    updateEditorUndoRedoButtons();
+}
+
+function pushEditorSnapshot(forceNewStep = false) {
+    if (isApplyingEditorHistory) return;
+    const titleEl = document.getElementById('note-title');
+    const contentEl = document.getElementById('note-content');
+    if (!titleEl || !contentEl) return;
+
+    const currentSnap = { title: titleEl.value, content: contentEl.value };
+    const activeSnap = editorHistory[editorHistoryIndex];
+
+    if (activeSnap && activeSnap.title === currentSnap.title && activeSnap.content === currentSnap.content) {
+        return;
+    }
+
+    // Potong cabang redo jika ada ketikan baru
+    if (editorHistoryIndex < editorHistory.length - 1) {
+        editorHistory = editorHistory.slice(0, editorHistoryIndex + 1);
+    }
+
+    const lenDiff = activeSnap
+        ? Math.abs(currentSnap.content.length - activeSnap.content.length)
+        : 0;
+    const isNewlineJump = activeSnap && currentSnap.content.endsWith('\n') && !activeSnap.content.endsWith('\n');
+
+    if (forceNewStep || !isEditorBursting || lenDiff > 6 || isNewlineJump) {
+        editorHistory.push(currentSnap);
+        editorHistoryIndex = editorHistory.length - 1;
+        if (editorHistory.length > 100) {
+            editorHistory.shift();
+            editorHistoryIndex--;
+        }
+        isEditorBursting = !forceNewStep;
+    } else {
+        editorHistory[editorHistoryIndex] = currentSnap;
+    }
+
+    if (editorBurstTimer) clearTimeout(editorBurstTimer);
+    editorBurstTimer = setTimeout(() => {
+        isEditorBursting = false;
+    }, 500);
+
+    updateEditorUndoRedoButtons();
+}
+
+function performEditorUndo() {
+    if (editorHistoryIndex <= 0) return;
+    if (editorBurstTimer) clearTimeout(editorBurstTimer);
+    isEditorBursting = false;
+    isApplyingEditorHistory = true;
+
+    editorHistoryIndex--;
+    const snap = editorHistory[editorHistoryIndex];
+    document.getElementById('note-title').value = snap.title;
+    document.getElementById('note-content').value = snap.content;
+
+    isApplyingEditorHistory = false;
+    updateEditorUndoRedoButtons();
+}
+
+function performEditorRedo() {
+    if (editorHistoryIndex >= editorHistory.length - 1) return;
+    if (editorBurstTimer) clearTimeout(editorBurstTimer);
+    isEditorBursting = false;
+    isApplyingEditorHistory = true;
+
+    editorHistoryIndex++;
+    const snap = editorHistory[editorHistoryIndex];
+    document.getElementById('note-title').value = snap.title;
+    document.getElementById('note-content').value = snap.content;
+
+    isApplyingEditorHistory = false;
+    updateEditorUndoRedoButtons();
+}
+
+function initEditorUndoListeners() {
+    const titleEl = document.getElementById('note-title');
+    const contentEl = document.getElementById('note-content');
+    if (titleEl) titleEl.addEventListener('input', () => pushEditorSnapshot(false));
+    if (contentEl) contentEl.addEventListener('input', () => pushEditorSnapshot(false));
+}
+
+// ==========================================
+// DOUBLE CLICK / DOUBLE TAP UNTUK EDIT CEPAT
+// ==========================================
+function triggerDoubleTapEdit() {
+    if (viewDetail.classList.contains('hidden') || !currentNoteData) return;
+
+    const viewContentEl = document.getElementById('view-content');
+    const savedScrollTop = viewContentEl ? viewContentEl.scrollTop : 0;
+
+    if (window.getSelection) {
+        try { window.getSelection().removeAllRanges(); } catch (e) {}
+    }
+
+    editFromDetail();
+
+    const noteContentEl = document.getElementById('note-content');
+    if (noteContentEl) {
+        noteContentEl.scrollTop = savedScrollTop;
+        try {
+            noteContentEl.focus({ preventScroll: true });
+        } catch (e) {
+            noteContentEl.focus();
+        }
+        noteContentEl.scrollTop = savedScrollTop;
+    }
+}
+
+function attachDoubleTapEditListener(el) {
+    if (!el) return;
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchMoved = false;
+
+    el.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchMoved = false;
+    }, { passive: true });
+
+    el.addEventListener('touchmove', (e) => {
+        if (e.touches.length !== 1) return;
+        const dx = Math.abs(e.touches[0].clientX - touchStartX);
+        const dy = Math.abs(e.touches[0].clientY - touchStartY);
+        if (dx > 12 || dy > 12) {
+            touchMoved = true;
+        }
+    }, { passive: true });
+
+    el.addEventListener('touchend', (e) => {
+        if (touchMoved || e.changedTouches.length !== 1) {
+            lastDetailTapTime = 0;
+            return;
+        }
+
+        const now = Date.now();
+        const tapX = e.changedTouches[0].clientX;
+        const tapY = e.changedTouches[0].clientY;
+        const delta = now - lastDetailTapTime;
+        const dist = Math.hypot(tapX - lastDetailTapX, tapY - lastDetailTapY);
+
+        if (delta > 0 && delta <= 300 && dist <= 45) {
+            e.preventDefault();
+            lastDetailTapTime = 0;
+            lastTouchEditTrigger = now;
+            triggerDoubleTapEdit();
+        } else {
+            lastDetailTapTime = now;
+            lastDetailTapX = tapX;
+            lastDetailTapY = tapY;
+        }
+    }, { passive: false });
+
+    el.addEventListener('dblclick', (e) => {
+        if (Date.now() - lastTouchEditTrigger < 500) return;
+        e.preventDefault();
+        triggerDoubleTapEdit();
+    });
+}
+
+function initDetailDoubleClickEdit() {
+    attachDoubleTapEditListener(document.getElementById('view-content'));
+    attachDoubleTapEditListener(document.getElementById('view-title'));
 }
 
 // ==========================================
@@ -174,6 +404,8 @@ function resetFontSize() {
 function initNotesSync() {
     applyFontSizeUI();
     syncAdminButtonVisual();
+    initEditorUndoListeners();
+    initDetailDoubleClickEdit();
     ensureDefaultProfileAndLoadProfiles();
     subscribeToNotesForCurrentProfile();
     updateUndoRedoButtons();
@@ -677,12 +909,20 @@ function toggleFormLock() {
 function toggleDetailLock() {
     if (!selectedNoteKey) return;
     const targetProfile = selectedNoteProfileKey || currentProfileKey;
-    const nextLocked = !currentLocked;
+    const prevLocked = Boolean(currentLocked);
+    const nextLocked = !prevLocked;
 
     db.ref(`${getNotesPath(targetProfile)}/${selectedNoteKey}`).update({ isLocked: nextLocked }).then(() => {
         currentLocked = nextLocked;
         if (currentNoteData) currentNoteData.isLocked = nextLocked;
         syncLockIcon('icon-lock-detail', 'btn-toggle-lock-detail', currentLocked);
+        recordUndoAction({
+            type: 'lock',
+            profileKey: targetProfile,
+            noteKey: selectedNoteKey,
+            beforeLocked: prevLocked,
+            afterLocked: nextLocked
+        }, currentProfileKey);
         showToast(nextLocked ? "Catatan dikunci & dipindah ke atas" : "Kunci catatan dibuka");
     });
 }
@@ -729,16 +969,47 @@ function executeNoteDeletion(mode, targetProfile, noteKey, snapshotCopy) {
         if (mode === 'detail') {
             viewDetail.classList.add('hidden');
             viewList.classList.remove('hidden');
-            showToast("Catatan terkunci dihapus.");
+            showToast("Catatan dihapus.");
         } else {
-            showToast("Catatan terkunci dihapus!");
+            showToast("Catatan dihapus!");
         }
     });
 }
 
 // ==========================================
-// UNDO & REDO (EDIT NOTE, HAPUS NOTE, WARNA)
+// UNDO & REDO (EDIT NOTE, HAPUS NOTE, WARNA, KUNCI)
 // ==========================================
+function syncDetailViewAfterHistory(action, direction) {
+    if (viewDetail.classList.contains('hidden')) return;
+    if (action.noteKey !== selectedNoteKey || action.profileKey !== (selectedNoteProfileKey || currentProfileKey)) return;
+
+    if (action.type === 'edit') {
+        const snap = direction === 'undo' ? action.before : action.after;
+        currentNoteData = { ...currentNoteData, ...snap };
+        currentNoteRawContent = snap.content;
+        currentColor = snap.color || 'white';
+        currentLocked = Boolean(snap.isLocked);
+
+        document.getElementById('view-title').value = snap.title || "";
+        document.getElementById('view-content').textContent = snap.content || "";
+        document.getElementById('view-date').innerText = formatDate(snap.timestamp);
+        applyDetailColorTheme(currentColor);
+        syncLockIcon('icon-lock-detail', 'btn-toggle-lock-detail', currentLocked);
+    } else if (action.type === 'color') {
+        const nextCol = direction === 'undo' ? action.beforeColor : action.afterColor;
+        currentColor = nextCol || 'white';
+        if (currentNoteData) currentNoteData.color = currentColor;
+        applyDetailColorTheme(currentColor);
+    } else if (action.type === 'lock') {
+        const nextLock = direction === 'undo' ? action.beforeLocked : action.afterLocked;
+        currentLocked = Boolean(nextLock);
+        if (currentNoteData) currentNoteData.isLocked = currentLocked;
+        syncLockIcon('icon-lock-detail', 'btn-toggle-lock-detail', currentLocked);
+    } else if (action.type === 'delete' && direction === 'redo') {
+        closeDetail();
+    }
+}
+
 function performUndo() {
     const bucket = getHistoryBucket(currentProfileKey);
     if (bucket.undoStack.length === 0) return;
@@ -754,11 +1025,14 @@ function performUndo() {
         op = db.ref(`${targetPath}/${action.noteKey}`).set(action.deletedData);
     } else if (action.type === 'color') {
         op = db.ref(`${targetPath}/${action.noteKey}`).update({ color: action.beforeColor });
+    } else if (action.type === 'lock') {
+        op = db.ref(`${targetPath}/${action.noteKey}`).update({ isLocked: action.beforeLocked });
     }
 
     Promise.resolve(op).then(() => {
         bucket.redoStack.push(action);
         isApplyingHistory = false;
+        syncDetailViewAfterHistory(action, 'undo');
         updateUndoRedoButtons();
         showToast("Undo berhasil");
     }).catch(() => {
@@ -784,11 +1058,14 @@ function performRedo() {
         op = db.ref(`${targetPath}/${action.noteKey}`).remove();
     } else if (action.type === 'color') {
         op = db.ref(`${targetPath}/${action.noteKey}`).update({ color: action.afterColor });
+    } else if (action.type === 'lock') {
+        op = db.ref(`${targetPath}/${action.noteKey}`).update({ isLocked: action.afterLocked });
     }
 
     Promise.resolve(op).then(() => {
         bucket.undoStack.push(action);
         isApplyingHistory = false;
+        syncDetailViewAfterHistory(action, 'redo');
         updateUndoRedoButtons();
         showToast("Redo berhasil");
     }).catch(() => {
@@ -885,11 +1162,13 @@ function closeColorModal() { document.getElementById('colorModal').classList.add
 function selectColor(c) {
     const prevColor = currentColor;
     currentColor = c;
-    document.getElementById('color-square').style.backgroundColor = colorStyles[c].square;
+    applyFormColorTheme(c);
 
     if (!document.getElementById('viewDetail').classList.contains('hidden') && selectedNoteKey) {
         const targetProfile = selectedNoteProfileKey || currentProfileKey;
         const beforeColor = (currentNoteData && currentNoteData.color) ? currentNoteData.color : prevColor;
+        applyDetailColorTheme(c);
+
         db.ref(`${getNotesPath(targetProfile)}/${selectedNoteKey}`).update({ color: c }).then(() => {
             if (currentNoteData) currentNoteData.color = c;
             if (beforeColor !== c) {
@@ -902,7 +1181,6 @@ function selectColor(c) {
                 }, currentProfileKey);
             }
         });
-        document.getElementById('view-color-square').style.backgroundColor = colorStyles[c].square;
     }
     closeColorModal();
 }
@@ -928,20 +1206,25 @@ function openAddForm() {
     
     currentColor = 'white';
     currentLocked = false;
-    document.getElementById('color-square').style.backgroundColor = colorStyles['white'].square;
+    applyFormColorTheme('white');
     syncLockIcon('icon-lock-form', 'btn-toggle-lock-form', false);
     
     document.getElementById('editor-date').innerText = formatDate(Date.now());
     document.getElementById('note-title').value = "";
     document.getElementById('note-content').value = "";
+    resetEditorHistory("", "");
     
     viewList.classList.add('hidden'); viewForm.classList.remove('hidden');
 }
 
 function cancelForm() {
     viewForm.classList.add('hidden');
-    if (isEditingNote) viewDetail.classList.remove('hidden');
-    else viewList.classList.remove('hidden');
+    if (isEditingNote) {
+        applyDetailColorTheme(currentNoteData?.color || 'white');
+        viewDetail.classList.remove('hidden');
+    } else {
+        viewList.classList.remove('hidden');
+    }
 }
 
 function openDetail(key, data, noteProfileKey = currentProfileKey) {
@@ -951,18 +1234,22 @@ function openDetail(key, data, noteProfileKey = currentProfileKey) {
     currentNoteData = { ...data };
     currentNoteRawContent = data.content;
     currentLocked = Boolean(data.isLocked);
+    lastDetailTapTime = 0;
     
     document.getElementById('view-date').innerText = formatDate(data.timestamp);
     document.getElementById('view-title').value = data.title || "";
     
     let savedColor = data.color || 'white';
     currentColor = savedColor;
-    document.getElementById('view-color-square').style.backgroundColor = colorStyles[savedColor].square;
+    applyDetailColorTheme(savedColor);
     syncLockIcon('icon-lock-detail', 'btn-toggle-lock-detail', currentLocked);
     
-    document.getElementById('view-content').innerText = data.content;
+    const viewContentEl = document.getElementById('view-content');
+    viewContentEl.textContent = data.content;
+    viewContentEl.scrollTop = 0;
     
     resetDeleteButton();
+    updateUndoRedoButtons();
     viewList.classList.add('hidden'); viewDetail.classList.remove('hidden');
 }
 
@@ -973,12 +1260,14 @@ function editFromDetail() {
     
     currentColor = currentNoteData.color || 'white';
     currentLocked = Boolean(currentNoteData.isLocked);
-    document.getElementById('color-square').style.backgroundColor = colorStyles[currentColor].square;
+    applyFormColorTheme(currentColor);
     syncLockIcon('icon-lock-form', 'btn-toggle-lock-form', currentLocked);
     
+    const editTitle = (currentNoteData.title === "Tanpa Judul") ? "" : (currentNoteData.title || "");
     document.getElementById('editor-date').innerText = formatDate(Date.now());
-    document.getElementById('note-title').value = (currentNoteData.title === "Tanpa Judul") ? "" : currentNoteData.title;
+    document.getElementById('note-title').value = editTitle;
     document.getElementById('note-content').value = currentNoteRawContent;
+    resetEditorHistory(editTitle, currentNoteRawContent);
     
     viewDetail.classList.add('hidden'); viewForm.classList.remove('hidden');
 }
@@ -1144,6 +1433,7 @@ async function pasteFromClipboard() {
         } else {
             contentInput.value = text;
         }
+        pushEditorSnapshot(true);
         showToast("Teks berhasil ditempel!");
     } catch (err) {
         showToast("Gagal menempel! Izinkan akses clipboard.", "error");
