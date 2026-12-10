@@ -325,8 +325,14 @@
         
         .editor-subheader { display: flex; justify-content: space-between; padding: 8px 16px; font-size: 12px; color: #888; background-color: #fff; flex-shrink: 0; }
         
+        /* KERTAS POLOS: MONOSPACE & PERTAHANKAN SPASI (SAMA SEPERTI MODE EDIT) */
         .lined-bg {
             flex: 1; width: 100%; border: none; background-color: #ffffff;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            tab-size: 4;
             line-height: 1.6; 
             padding: 16px; 
             font-size: var(--note-font-size); 
