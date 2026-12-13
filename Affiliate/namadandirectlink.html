@@ -288,10 +288,10 @@
             border-radius: 8px;
         }
         .btn-manage {
-            background: var(--surface-muted);
-            color: var(--text-main);
-            border: 1.5px solid var(--border-color);
-            box-shadow: none;
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: #ffffff;
+            border: 1.5px solid #4338ca;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
             padding: 9px 10px;
         }
 
@@ -489,9 +489,9 @@
         .btn-store-shortcut {
             flex: 1;
             min-width: 0;
-            background: var(--card-bg);
-            color: var(--shopee-orange);
-            border: 1px solid var(--border-color);
+            background: #6366f1;
+            color: #ffffff;
+            border: 1px solid #4f46e5;
             border-radius: 7px;
             padding: 7px 2px;
             font-size: 9.5px;
@@ -499,6 +499,7 @@
             cursor: pointer;
             text-transform: uppercase;
             letter-spacing: 0.2px;
+            box-shadow: 0 2px 5px rgba(99, 102, 241, 0.25);
             transition: transform 0.08s;
             white-space: nowrap;
             overflow: hidden;
@@ -506,10 +507,10 @@
         }
         .btn-store-shortcut:active {
             transform: scale(0.96);
-            background: var(--shopee-orange-soft);
+            background: #4f46e5;
         }
 
-        /* Kartu Item Produk dengan Efek Klik / Sentuh Singkat yang Jelas */
+        /* Kartu Item Produk (Tanpa Efek Klik Palsu Saat Scroll) */
         .product-item {
             position: relative;
             width: 100%;
@@ -521,24 +522,23 @@
             min-height: 68px;
             border: 1px solid rgba(0, 0, 0, 0.08);
             color: #1e293b;
-            padding: 18px 22px 18px 6px;
+            padding: 27px 6px 8px 6px;
             border-radius: 9px;
             cursor: pointer;
             box-shadow: 0 1px 2px rgba(0,0,0,0.03);
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: space-between;
-            gap: 5px;
-            transition: transform 0.05s ease-out, filter 0.05s ease-out, background-color 0.05s ease-out;
+            justify-content: center;
+            gap: 4px;
+            transition: transform 0.08s ease-out, filter 0.08s ease-out, background-color 0.08s ease-out;
             text-align: center;
             user-select: none;
         }
         
-        .btn-product-link:active:not(.flagged):not(.flagged-green),
         .btn-product-link.touch-active:not(.flagged):not(.flagged-green) {
-            transform: scale(0.92) !important;
-            filter: brightness(0.85) !important;
+            transform: scale(0.93) !important;
+            filter: brightness(0.86) !important;
             box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.2) !important;
             background-color: #cbd5e1 !important;
         }
@@ -574,6 +574,7 @@
             width: 100%;
             color: #1e293b;
             word-break: break-word;
+            text-align: center;
         }
         [data-theme="dark"] .btn-product-link.flagged .product-title,
         [data-theme="dark"] .btn-product-link.flagged-green .product-title {
@@ -592,10 +593,11 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            text-align: center;
         }
 
         .flagged-time-badge {
-            font-size: 9.5px;
+            font-size: 9px;
             margin-top: 2px;
             border-top: 1px dashed rgba(0,0,0,0.15);
             padding-top: 3px;
@@ -604,28 +606,28 @@
             font-weight: 800;
         }
 
-        /* Tombol X (Flagging) */
+        /* Tombol X (Flagging) - Kanan Atas (Ukuran Sama dengan Box Centang) */
         .btn-flag {
             position: absolute;
             top: 3px;
             right: 3px;
-            width: 18px;
-            height: 18px;
-            border-radius: 5px;
-            border: 1px solid rgba(239, 68, 68, 0.25);
-            background: rgba(255, 255, 255, 0.85);
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            background: rgba(255, 255, 255, 0.9);
             color: var(--danger-red);
             font-weight: 900;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 9px;
+            font-size: 11px;
             padding: 0;
             z-index: 2;
             transition: transform 0.05s;
         }
-        .btn-flag:active { transform: scale(0.8); filter: brightness(0.8); }
+        .btn-flag:active { transform: scale(0.85); filter: brightness(0.85); }
         .btn-flag.active {
             background: var(--danger-red);
             color: white;
@@ -636,32 +638,32 @@
             color: white;
             border-color: var(--warning-orange);
             width: 22px;
-            height: 20px;
-            font-size: 10px;
+            height: 22px;
+            font-size: 11px;
         }
 
-        /* Tombol Checkbox */
+        /* Tombol Checkbox - Kiri Atas (Diperbesar & Sama Ukuran dengan Flag X) */
         .btn-check {
             position: absolute;
-            bottom: 3px;
-            right: 3px;
-            width: 18px;
-            height: 18px;
-            border-radius: 5px;
+            top: 3px;
+            left: 3px;
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
             border: 1.5px solid rgba(100, 116, 139, 0.45);
-            background: rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.92);
             color: transparent;
             font-weight: 900;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 10px;
+            font-size: 11px;
             padding: 0;
             z-index: 2;
             transition: transform 0.05s;
         }
-        .btn-check:active { transform: scale(0.8); filter: brightness(0.8); }
+        .btn-check:active { transform: scale(0.85); filter: brightness(0.85); }
         .btn-check.active {
             background: var(--success-green);
             color: white;
@@ -672,8 +674,8 @@
             color: white;
             border-color: var(--warning-orange);
             width: 22px;
-            height: 20px;
-            font-size: 10px;
+            height: 22px;
+            font-size: 11px;
         }
 
         .btn-toggle-more {
@@ -737,6 +739,7 @@
             padding: 12px;
         }
         .modal.hidden { display: none; }
+        .modal-top { z-index: 1750; }
 
         .modal-content {
             background: var(--card-bg);
@@ -791,7 +794,7 @@
             width: 100%;
             padding: 10px 12px;
             border: 1.5px solid var(--border-color);
-            border-radius: 8px;
+            border-radius: 9px;
             background: var(--surface-muted);
             color: var(--text-main);
             font-size: 13px;
@@ -799,6 +802,69 @@
             transition: border-color 0.2s;
         }
         .input-modern:focus { border-color: var(--shopee-orange); }
+
+        .modal-field-label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .modal-actions-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .btn-modal-cancel {
+            flex: 1;
+            padding: 11px 12px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border-color);
+            background: var(--surface-muted);
+            color: var(--text-main);
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-modal-confirm {
+            flex: 1.3;
+            padding: 11px 12px;
+            border-radius: 10px;
+            border: none;
+            background: var(--orange-grad);
+            color: #ffffff;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-modal-confirm.danger {
+            background: var(--danger-red);
+        }
+
+        .move-store-option {
+            width: 100%;
+            text-align: left;
+            padding: 11px 13px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border-color);
+            background: var(--surface-muted);
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .move-store-option:active {
+            background: var(--shopee-orange-soft);
+            border-color: var(--shopee-orange);
+            color: var(--shopee-orange);
+        }
 
         /* Quick Filter Wilayah */
         .quick-filter-bar {
@@ -821,18 +887,29 @@
         }
         .btn-chip:active { background: var(--shopee-orange-soft); color: var(--shopee-orange); }
 
-        /* ================= EDITOR VISUAL (1 SWIPE = 1 TOKO) ================= */
+        /* ================= EDITOR VISUAL MODERN (1 SWIPE = 1 TOKO) ================= */
         .editor-btn {
             background: var(--surface-muted);
             border: 1px solid var(--border-color);
             color: var(--text-main);
-            padding: 6px 8px;
-            border-radius: 6px;
+            padding: 6px 9px;
+            border-radius: 7px;
             cursor: pointer;
             font-size: 11px;
             font-weight: 700;
+            transition: transform 0.08s, background 0.15s;
         }
-        .editor-btn:active:not(:disabled) { transform: scale(0.93); }
+        .editor-btn:active:not(:disabled) { transform: scale(0.94); }
+        .editor-btn-move {
+            background: rgba(59, 130, 246, 0.12);
+            border-color: rgba(59, 130, 246, 0.3);
+            color: #2563eb;
+        }
+        .editor-btn-danger {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.25);
+            color: var(--danger-red);
+        }
 
         #editorBody {
             display: flex;
@@ -851,7 +928,7 @@
         .editor-store-card { 
             background: var(--surface-muted);
             border: 1px solid var(--border-color);
-            border-radius: 12px; 
+            border-radius: 14px; 
             padding: 12px;
             flex: 0 0 100%; 
             width: 100%;
@@ -861,6 +938,103 @@
             overflow-y: auto;
             display: flex;
             flex-direction: column;
+        }
+
+        .editor-store-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .editor-store-meta {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .editor-store-name {
+            color: var(--text-main);
+            font-size: 14.5px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .editor-store-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .editor-prod-card {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 8px;
+            padding: 10px 11px;
+            border-radius: 11px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            box-shadow: var(--shadow-sm);
+            transition: background-color 0.35s ease-out;
+        }
+
+        .editor-prod-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .editor-prod-title {
+            font-size: 12.5px;
+            font-weight: 700;
+            line-height: 1.35;
+            min-width: 0;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .editor-prod-actions {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .editor-prod-actions .editor-btn {
+            flex: 1;
+            padding: 6px 4px;
+            font-size: 10.5px;
+            text-align: center;
+        }
+
+        .btn-add-product-modern {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 11px;
+            border: none;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 12.5px;
+            letter-spacing: 0.3px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+            flex-shrink: 0;
+            margin-top: auto;
+            transition: transform 0.08s, filter 0.15s;
+        }
+        .btn-add-product-modern:active {
+            transform: scale(0.98);
+            filter: brightness(0.92);
         }
 
         /* ================= TOGGLE SWITCH ================= */
@@ -896,9 +1070,11 @@
 
         /* Scrollbar Modal */
         #databaseListContainer::-webkit-scrollbar,
-        #provinceTogglesContainer::-webkit-scrollbar { width: 5px; }
+        #provinceTogglesContainer::-webkit-scrollbar,
+        #customModalListWrap::-webkit-scrollbar { width: 5px; }
         #databaseListContainer::-webkit-scrollbar-thumb,
-        #provinceTogglesContainer::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 5px; }
+        #provinceTogglesContainer::-webkit-scrollbar-thumb,
+        #customModalListWrap::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 5px; }
     </style>
 </head>
 <body>
@@ -1093,6 +1269,34 @@
         </div>
     </div>
 
+    <!-- MODAL KUSTOM SERBAGUNA (PENGGANTI PROMPT & CONFIRM BAWAAN BROWSER TANPA HEADER HTTP) -->
+    <div id="customActionModal" class="modal modal-top hidden">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3 id="customModalTitle">Konfirmasi</h3>
+                <button type="button" class="btn-close-modal" onclick="closeCustomModal(null)">✖</button>
+            </div>
+            <div id="customModalDesc" style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45; display: none;"></div>
+            
+            <div id="customModalField1Wrap" style="margin-bottom: 10px; display: none;">
+                <label id="customModalLabel1" class="modal-field-label" for="customModalInput1"></label>
+                <input id="customModalInput1" class="input-modern" type="text" autocomplete="off">
+            </div>
+
+            <div id="customModalField2Wrap" style="margin-bottom: 10px; display: none;">
+                <label id="customModalLabel2" class="modal-field-label" for="customModalInput2"></label>
+                <input id="customModalInput2" class="input-modern" type="text" autocomplete="off">
+            </div>
+
+            <div id="customModalListWrap" style="max-height: 240px; overflow-y: auto; display: none; flex-direction: column; gap: 7px; padding-right: 2px;"></div>
+
+            <div id="customModalFooter" class="modal-actions-row">
+                <button type="button" class="btn-modal-cancel" onclick="closeCustomModal(null)">Batal</button>
+                <button type="button" id="customModalConfirmBtn" class="btn-modal-confirm" onclick="submitCustomModal()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // ================= TEMA GELAP / TERANG =================
         function initTheme() {
@@ -1116,6 +1320,116 @@
             }
         }
         initTheme();
+
+        // ================= MODAL KUSTOM (BEBAS HEADER HTTP) =================
+        let customModalCallback = null;
+
+        function openCustomModal(options = {}) {
+            const modal = document.getElementById('customActionModal');
+            const titleEl = document.getElementById('customModalTitle');
+            const descEl = document.getElementById('customModalDesc');
+            const f1Wrap = document.getElementById('customModalField1Wrap');
+            const f1Label = document.getElementById('customModalLabel1');
+            const f1Input = document.getElementById('customModalInput1');
+            const f2Wrap = document.getElementById('customModalField2Wrap');
+            const f2Label = document.getElementById('customModalLabel2');
+            const f2Input = document.getElementById('customModalInput2');
+            const listWrap = document.getElementById('customModalListWrap');
+            const footer = document.getElementById('customModalFooter');
+            const confirmBtn = document.getElementById('customModalConfirmBtn');
+
+            titleEl.innerText = options.title || 'Konfirmasi';
+
+            if (options.description) {
+                descEl.innerText = options.description;
+                descEl.style.display = 'block';
+            } else {
+                descEl.style.display = 'none';
+            }
+
+            if (options.field1) {
+                f1Wrap.style.display = 'block';
+                f1Label.innerText = options.field1.label || '';
+                f1Input.type = options.field1.type || 'text';
+                f1Input.placeholder = options.field1.placeholder || '';
+                f1Input.value = options.field1.value !== undefined ? options.field1.value : '';
+            } else {
+                f1Wrap.style.display = 'none';
+                f1Input.value = '';
+            }
+
+            if (options.field2) {
+                f2Wrap.style.display = 'block';
+                f2Label.innerText = options.field2.label || '';
+                f2Input.type = options.field2.type || 'text';
+                f2Input.placeholder = options.field2.placeholder || '';
+                f2Input.value = options.field2.value !== undefined ? options.field2.value : '';
+            } else {
+                f2Wrap.style.display = 'none';
+                f2Input.value = '';
+            }
+
+            if (Array.isArray(options.listItems)) {
+                listWrap.innerHTML = '';
+                listWrap.style.display = 'flex';
+                options.listItems.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'move-store-option';
+                    btn.innerHTML = `<span>${item.label}</span><span style="font-size: 11px; color: var(--text-muted);">${item.meta || ''}</span>`;
+                    btn.onclick = () => closeCustomModal({ selectedValue: item.value });
+                    listWrap.appendChild(btn);
+                });
+                footer.style.display = 'none';
+            } else {
+                listWrap.style.display = 'none';
+                listWrap.innerHTML = '';
+                footer.style.display = 'flex';
+            }
+
+            confirmBtn.innerText = options.confirmText || 'Simpan';
+            confirmBtn.className = options.danger ? 'btn-modal-confirm danger' : 'btn-modal-confirm';
+
+            customModalCallback = options.onResult || null;
+            modal.classList.remove('hidden');
+
+            if (options.field1) {
+                setTimeout(() => {
+                    f1Input.focus();
+                    if (f1Input.type !== 'password') f1Input.select();
+                }, 40);
+            }
+        }
+
+        window.closeCustomModal = function(result) {
+            const modal = document.getElementById('customActionModal');
+            modal.classList.add('hidden');
+            const cb = customModalCallback;
+            customModalCallback = null;
+            if (typeof cb === 'function') {
+                cb(result);
+            }
+        };
+
+        window.submitCustomModal = function() {
+            const f1Wrap = document.getElementById('customModalField1Wrap');
+            const f2Wrap = document.getElementById('customModalField2Wrap');
+            const val1 = f1Wrap.style.display !== 'none' ? document.getElementById('customModalInput1').value : null;
+            const val2 = f2Wrap.style.display !== 'none' ? document.getElementById('customModalInput2').value : null;
+            closeCustomModal({ confirmed: true, value1: val1, value2: val2 });
+        };
+
+        ['customModalInput1', 'customModalInput2'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        submitCustomModal();
+                    }
+                });
+            }
+        });
 
         // ================= TOMBOL GESER VERTIKAL SAMPING KANAN =================
         (function initSideScrollSlider() {
@@ -1181,6 +1495,15 @@
             const toast = document.getElementById("toast");
             toast.innerText = pesan; toast.className = "show";
             setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 2000);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         function salinKeClipboard(teks) {
@@ -1322,21 +1645,34 @@
 
         window.gantiDirectLinkSlot = function(slotKey) {
             const slot = directLinkConfig[slotKey] || { label: "Direct Link", url: "" };
-            const newUrl = prompt("Masukkan URL Direct Link baru:", slot.url);
-            if (newUrl === null) return;
-            const trimmedUrl = newUrl.trim();
-            if (trimmedUrl && !trimmedUrl.toLowerCase().startsWith("http")) {
-                tampilkanToast("URL harus diawali http:// atau https://");
-                return;
-            }
-            const newLabel = prompt("Masukkan nama label tombol:", slot.label);
-            const finalLabel = (newLabel && newLabel.trim()) ? newLabel.trim() : slot.label;
-
-            directLinkConfig[slotKey] = { label: finalLabel, url: trimmedUrl };
-            localStorage.setItem(`shopee_direct_link_${slotKey}_url`, trimmedUrl);
-            updateDirectLinkUI();
-            directLinksRef.child(slotKey).set(directLinkConfig[slotKey]).catch(() => {});
-            tampilkanToast("Direct Link diperbarui!");
+            openCustomModal({
+                title: "Atur Direct Link",
+                field1: {
+                    label: "Nama Label Tombol",
+                    placeholder: "Masukkan nama tombol...",
+                    value: slot.label
+                },
+                field2: {
+                    label: "Tautan Tujuan",
+                    placeholder: "Tempel tautan di sini...",
+                    value: slot.url
+                },
+                confirmText: "Simpan Link",
+                onResult: (res) => {
+                    if (!res || !res.confirmed) return;
+                    const finalLabel = (res.value1 && res.value1.trim()) ? res.value1.trim() : slot.label;
+                    const trimmedUrl = (res.value2 || "").trim();
+                    if (trimmedUrl && !trimmedUrl.toLowerCase().startsWith("http")) {
+                        tampilkanToast("Tautan tidak valid!");
+                        return;
+                    }
+                    directLinkConfig[slotKey] = { label: finalLabel, url: trimmedUrl };
+                    localStorage.setItem(`shopee_direct_link_${slotKey}_url`, trimmedUrl);
+                    updateDirectLinkUI();
+                    directLinksRef.child(slotKey).set(directLinkConfig[slotKey]).catch(() => {});
+                    tampilkanToast("Direct Link diperbarui!");
+                }
+            });
         };
 
         updateDirectLinkUI();
@@ -1403,13 +1739,13 @@
                 div.style.cssText = `display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; border: 1.5px solid ${isActive ? 'var(--shopee-orange)' : 'var(--border-color)'}; background: ${isActive ? 'var(--shopee-orange-soft)' : 'var(--surface-muted)'}; transition: 0.2s;`;
                 
                 div.innerHTML = `
-                    <div style="flex: 1; cursor: pointer;" onclick="switchDatabase('${dbItem.id}', '${dbItem.name}')">
-                        <div style="font-weight: 800; font-size: 13px; color: ${isActive ? 'var(--shopee-orange)' : 'var(--text-main)'};">${dbItem.name} ${isActive ? '(Aktif)' : ''}</div>
-                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">ID: ${dbItem.id}</div>
+                    <div style="flex: 1; cursor: pointer;" onclick="switchDatabase('${escapeHtml(dbItem.id)}', '${escapeHtml(dbItem.name)}')">
+                        <div style="font-weight: 800; font-size: 13px; color: ${isActive ? 'var(--shopee-orange)' : 'var(--text-main)'};">${escapeHtml(dbItem.name)} ${isActive ? '(Aktif)' : ''}</div>
+                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">ID: ${escapeHtml(dbItem.id)}</div>
                     </div>
                     <div style="display: flex; gap: 6px; margin-left: 10px;">
                         <button class="editor-btn" onclick="editDatabase(${index})" title="Edit Nama Database">Edit</button>
-                        ${dbItem.id !== 'products_db' ? `<button class="editor-btn" onclick="confirmDeleteDatabase(${index})" title="Hapus Database" style="color: var(--danger-red);">Hapus</button>` : ''}
+                        ${dbItem.id !== 'products_db' ? `<button class="editor-btn editor-btn-danger" onclick="confirmDeleteDatabase(${index})" title="Hapus Database">Hapus</button>` : ''}
                     </div>
                 `;
                 container.appendChild(div);
@@ -1452,12 +1788,24 @@
         }
 
         window.editDatabase = function(index) {
-            const newName = prompt("Ubah nama untuk database ini:", databaseList[index].name);
-            if(newName && newName.trim() !== "") {
-                databaseList[index].name = newName.trim();
-                dbListRef.set(databaseList);
-                tampilkanToast("Nama berhasil diubah!");
-            }
+            openCustomModal({
+                title: "Ubah Nama Database",
+                field1: {
+                    label: "Nama Database",
+                    placeholder: "Masukkan nama database...",
+                    value: databaseList[index].name
+                },
+                confirmText: "Simpan",
+                onResult: (res) => {
+                    if (!res || !res.confirmed) return;
+                    const newName = (res.value1 || "").trim();
+                    if (newName !== "") {
+                        databaseList[index].name = newName;
+                        dbListRef.set(databaseList);
+                        tampilkanToast("Nama berhasil diubah!");
+                    }
+                }
+            });
         }
 
         window.confirmDeleteDatabase = function(index) {
@@ -1466,23 +1814,35 @@
                 return tampilkanToast("Database Utama tidak boleh dihapus!");
             }
             
-            const pass = prompt(`PERHATIAN!\n\nMasukkan sandi admin untuk MENGHAPUS database "${dbItem.name}" beserta daftar list produknya:`);
-            
-            if (pass === "Aku123..") {
-                const dbId = dbItem.id;
-                
-                db.ref(`shopee_affiliate/${dbId}`).remove();
+            openCustomModal({
+                title: "Hapus Database",
+                description: `Masukkan sandi admin untuk menghapus permanen database "${dbItem.name}" beserta seluruh produknya.`,
+                field1: {
+                    label: "Sandi Admin",
+                    type: "password",
+                    placeholder: "Masukkan sandi admin...",
+                    value: ""
+                },
+                confirmText: "Hapus Permanen",
+                danger: true,
+                onResult: (res) => {
+                    if (!res || !res.confirmed) return;
+                    if (res.value1 === "Aku123..") {
+                        const dbId = dbItem.id;
+                        db.ref(`shopee_affiliate/${dbId}`).remove();
 
-                if (activeProductsNode === dbId) {
-                    switchDatabase('products_db', databaseList[0].name);
+                        if (activeProductsNode === dbId) {
+                            switchDatabase('products_db', databaseList[0].name);
+                        }
+
+                        databaseList.splice(index, 1);
+                        dbListRef.set(databaseList);
+                        tampilkanToast("Database berhasil dihapus permanen!");
+                    } else {
+                        tampilkanToast("Sandi admin salah!");
+                    }
                 }
-
-                databaseList.splice(index, 1);
-                dbListRef.set(databaseList);
-                tampilkanToast("Database berhasil dihapus permanen!");
-            } else if (pass !== null) {
-                tampilkanToast("Sandi admin salah atau dibatalkan!");
-            }
+            });
         }
 
         // ================= LOGIKA PENGATURAN WILAYAH & GENERATOR ALAMAT =================
@@ -1934,13 +2294,82 @@
 
         function encodeFirebaseKey(str) { 
             if (!str) return "";
-            return btoa(str).replace(/[=\+\/]/g, 'A').substring(0, 50); 
+            try {
+                return btoa(str).replace(/[=\+\/]/g, 'A').substring(0, 50);
+            } catch (e) {
+                return makeFullHash(str);
+            }
         }
 
-        function getProductSortTier(linkKey) {
-            if (flaggedMap.has(linkKey)) return 2;
-            if (checkedMap.has(linkKey)) return 1;
+        // Hash penuh anti-tabrakan agar produk berbeda toko tidak saling tercentang/terblokir
+        function makeFullHash(str) {
+            const s = String(str || "");
+            let h1 = 0x811c9dc5;
+            let h2 = 0x9e3779b9;
+            for (let i = 0; i < s.length; i++) {
+                const ch = s.charCodeAt(i);
+                h1 ^= ch;
+                h1 = Math.imul(h1, 0x01000193);
+                h2 ^= (ch + i);
+                h2 = Math.imul(h2, 0x85ebca6b);
+            }
+            return (h1 >>> 0).toString(36) + '_' + (h2 >>> 0).toString(36) + '_' + s.length.toString(36);
+        }
+
+        function getProductCheckKey(storeName, prod) {
+            return 'chk_' + makeFullHash(`${activeProductsNode}|${storeName || ''}|${prod.nama || ''}|${prod.link || ''}`);
+        }
+
+        function getProductFlagKey(storeName, prod) {
+            return 'flg_' + makeFullHash(`${activeProductsNode}|${storeName || ''}|${prod.nama || ''}|${prod.link || ''}`);
+        }
+
+        function resolveFlagInfo(storeName, prod) {
+            const scopedKey = getProductFlagKey(storeName, prod);
+            if (flaggedMap.has(scopedKey)) {
+                return { isFlagged: true, key: scopedKey, value: flaggedMap.get(scopedKey) };
+            }
+            const legacyKey = encodeFirebaseKey(prod.link);
+            if (legacyKey && flaggedMap.has(legacyKey)) {
+                return { isFlagged: true, key: legacyKey, value: flaggedMap.get(legacyKey) };
+            }
+            return { isFlagged: false, key: scopedKey, value: null };
+        }
+
+        function isProductChecked(storeName, prod) {
+            return checkedMap.has(getProductCheckKey(storeName, prod));
+        }
+
+        function getProductSortTier(storeName, prod) {
+            if (resolveFlagInfo(storeName, prod).isFlagged) return 2;
+            if (isProductChecked(storeName, prod)) return 1;
             return 0;
+        }
+
+        function migrateProductStates(oldStoreName, oldProd, newStoreName, newProd) {
+            const oldCheckKey = getProductCheckKey(oldStoreName, oldProd);
+            const newCheckKey = getProductCheckKey(newStoreName, newProd);
+            if (oldCheckKey !== newCheckKey && checkedMap.has(oldCheckKey)) {
+                const val = checkedMap.get(oldCheckKey);
+                checkedMap.delete(oldCheckKey);
+                checkedMap.set(newCheckKey, val);
+                if (checkRef) {
+                    checkRef.child(oldCheckKey).remove();
+                    checkRef.child(newCheckKey).set(val);
+                }
+            }
+
+            const oldFlagInfo = resolveFlagInfo(oldStoreName, oldProd);
+            const newFlagKey = getProductFlagKey(newStoreName, newProd);
+            if (oldFlagInfo.isFlagged && oldFlagInfo.key !== newFlagKey) {
+                const val = oldFlagInfo.value;
+                flaggedMap.delete(oldFlagInfo.key);
+                flaggedMap.set(newFlagKey, val);
+                if (flagRef) {
+                    flagRef.child(oldFlagInfo.key).remove();
+                    flagRef.child(newFlagKey).set(val);
+                }
+            }
         }
 
         function bukaTautanAffiliate(url, btnElement = null) {
@@ -2015,7 +2444,7 @@
                 groupedProducts.forEach(group => {
                     if(!group.products) group.products = []; 
                     group.products.forEach(prod => {
-                        prod.id = encodeFirebaseKey(prod.link);
+                        prod.id = getProductCheckKey(group.name, prod);
                         allAffiliateLinks.push(prod); 
                     });
                 });
@@ -2062,14 +2491,20 @@
             });
         }
 
-        // Konfirmasi 2x Tap untuk Checkbox
-        window.toggleCheck = function(linkId, isCurrentlyChecked) {
-            if (flaggedMap.has(linkId)) {
+        // Konfirmasi 2x Tap untuk Checkbox (Spesifik Per Toko & Produk)
+        window.toggleCheck = function(sIdx, checkKey, isCurrentlyChecked) {
+            const store = groupedProducts[sIdx];
+            if (!store || !store.products) return;
+
+            const prodMatch = store.products.find(p => getProductCheckKey(store.name, p) === checkKey);
+            if (!prodMatch) return;
+
+            if (resolveFlagInfo(store.name, prodMatch).isFlagged) {
                 return tampilkanToast("Produk sedang diblokir!");
             }
 
-            if (pendingCheckId !== linkId) {
-                pendingCheckId = linkId;
+            if (pendingCheckId !== checkKey) {
+                pendingCheckId = checkKey;
                 tampilkanToast(isCurrentlyChecked ? "Ketuk sekali lagi untuk menghapus centang!" : "Ketuk sekali lagi untuk mencentang produk!");
                 renderColumns();
                 
@@ -2086,58 +2521,50 @@
             }
 
             let newData = JSON.parse(JSON.stringify(groupedProducts));
-            let foundSIdx = -1;
-            let foundPIdx = -1;
-            let prodToMove = null;
+            const targetStore = newData[sIdx];
+            if (!targetStore || !targetStore.products) return;
 
-            for (let s = 0; s < newData.length; s++) {
-                if (!newData[s].products) continue;
-                for (let p = 0; p < newData[s].products.length; p++) {
-                    if (encodeFirebaseKey(newData[s].products[p].link) === linkId) {
-                        foundSIdx = s;
-                        foundPIdx = p;
-                        prodToMove = newData[s].products[p];
-                        break;
+            const foundPIdx = targetStore.products.findIndex(p => getProductCheckKey(targetStore.name, p) === checkKey);
+            if (foundPIdx === -1) return;
+
+            const prodToMove = targetStore.products.splice(foundPIdx, 1)[0];
+
+            if (isCurrentlyChecked) {
+                checkRef.child(checkKey).remove();
+                let insertIndex = 0;
+                for (let i = 0; i < targetStore.products.length; i++) {
+                    const pItem = targetStore.products[i];
+                    const pCheckKey = getProductCheckKey(targetStore.name, pItem);
+                    if (pCheckKey !== checkKey && !resolveFlagInfo(targetStore.name, pItem).isFlagged && !checkedMap.has(pCheckKey)) {
+                        insertIndex = i + 1;
                     }
                 }
-                if (foundSIdx !== -1) break;
-            }
-
-            if (foundSIdx !== -1 && prodToMove) {
-                newData[foundSIdx].products.splice(foundPIdx, 1);
-
-                if (isCurrentlyChecked) {
-                    checkRef.child(linkId).remove();
-                    let insertIndex = 0;
-                    for (let i = 0; i < newData[foundSIdx].products.length; i++) {
-                        let pid = encodeFirebaseKey(newData[foundSIdx].products[i].link);
-                        if (pid !== linkId && !flaggedMap.has(pid) && !checkedMap.has(pid)) {
-                            insertIndex = i + 1;
-                        }
+                targetStore.products.splice(insertIndex, 0, prodToMove);
+                productsRef.set(newData);
+                tampilkanToast("Centang dihapus!");
+            } else {
+                checkRef.child(checkKey).set(Date.now());
+                let insertIndex = 0;
+                for (let i = 0; i < targetStore.products.length; i++) {
+                    const pItem = targetStore.products[i];
+                    const pCheckKey = getProductCheckKey(targetStore.name, pItem);
+                    if (pCheckKey !== checkKey && !resolveFlagInfo(targetStore.name, pItem).isFlagged) {
+                        insertIndex = i + 1;
                     }
-                    newData[foundSIdx].products.splice(insertIndex, 0, prodToMove);
-                    productsRef.set(newData);
-                    tampilkanToast("Centang dihapus!");
-                } else {
-                    checkRef.child(linkId).set(Date.now());
-                    let insertIndex = 0;
-                    for (let i = 0; i < newData[foundSIdx].products.length; i++) {
-                        let pid = encodeFirebaseKey(newData[foundSIdx].products[i].link);
-                        if (pid !== linkId && !flaggedMap.has(pid)) {
-                            insertIndex = i + 1;
-                        }
-                    }
-                    newData[foundSIdx].products.splice(insertIndex, 0, prodToMove);
-                    productsRef.set(newData);
-                    tampilkanToast("Produk dicentang & dipindah ke bawah aktif!");
                 }
+                targetStore.products.splice(insertIndex, 0, prodToMove);
+                productsRef.set(newData);
+                tampilkanToast("Produk dicentang & dipindah ke bawah aktif!");
             }
         }
 
-        window.toggleFlag = function(linkId, isCurrentlyFlagged) {
+        window.toggleFlag = function(sIdx, flagKey, isCurrentlyFlagged) {
+            const store = groupedProducts[sIdx];
+            if (!store || !store.products) return;
+
             if(!isCurrentlyFlagged) {
-                if (pendingFlagId !== linkId) {
-                    pendingFlagId = linkId;
+                if (pendingFlagId !== flagKey) {
+                    pendingFlagId = flagKey;
                     tampilkanToast("Ketuk tombol silang sekali lagi untuk memblokir!");
                     renderColumns();
                     
@@ -2157,46 +2584,87 @@
             }
 
             let newData = JSON.parse(JSON.stringify(groupedProducts));
-            let foundSIdx = -1; let foundPIdx = -1; let prodToMove = null;
+            const targetStore = newData[sIdx];
+            if (!targetStore || !targetStore.products) return;
 
-            for (let s = 0; s < newData.length; s++) {
-                if(!newData[s].products) continue;
-                for (let p = 0; p < newData[s].products.length; p++) {
-                    if (encodeFirebaseKey(newData[s].products[p].link) === linkId) {
-                        foundSIdx = s; foundPIdx = p; prodToMove = newData[s].products[p]; break;
+            const foundPIdx = targetStore.products.findIndex(p => resolveFlagInfo(targetStore.name, p).key === flagKey || getProductFlagKey(targetStore.name, p) === flagKey);
+            if (foundPIdx === -1) return;
+
+            const prodToMove = targetStore.products.splice(foundPIdx, 1)[0];
+            const scopedFlagKey = getProductFlagKey(targetStore.name, prodToMove);
+            const legacyFlagKey = encodeFirebaseKey(prodToMove.link);
+
+            if (isCurrentlyFlagged) {
+                flagRef.child(flagKey).remove();
+                if (scopedFlagKey !== flagKey) flagRef.child(scopedFlagKey).remove();
+                if (legacyFlagKey && legacyFlagKey !== flagKey) flagRef.child(legacyFlagKey).remove();
+
+                const isProdChecked = isProductChecked(targetStore.name, prodToMove);
+                let insertIndex = 0;
+                for (let i = 0; i < targetStore.products.length; i++) {
+                    const pItem = targetStore.products[i];
+                    const pFlagged = resolveFlagInfo(targetStore.name, pItem).isFlagged;
+                    const pChecked = isProductChecked(targetStore.name, pItem);
+                    if (isProdChecked) {
+                        if (!pFlagged) insertIndex = i + 1;
+                    } else {
+                        if (!pFlagged && !pChecked) insertIndex = i + 1;
                     }
                 }
-                if (foundSIdx !== -1) break;
+                targetStore.products.splice(insertIndex, 0, prodToMove);
+                productsRef.set(newData);
+            } else {
+                flagRef.child(scopedFlagKey).set(Date.now());
+                targetStore.products.push(prodToMove);
+                productsRef.set(newData);
             }
+        }
 
-            if (foundSIdx !== -1 && prodToMove) {
-                if(isCurrentlyFlagged) {
-                    flagRef.child(linkId).remove(); 
-                    newData[foundSIdx].products.splice(foundPIdx, 1);
-                    
-                    let isProdChecked = checkedMap.has(linkId);
-                    let insertIndex = 0;
-                    for (let i = 0; i < newData[foundSIdx].products.length; i++) {
-                        let pid = encodeFirebaseKey(newData[foundSIdx].products[i].link);
-                        if (isProdChecked) {
-                            if (pid !== linkId && !flaggedMap.has(pid)) {
-                                insertIndex = i + 1;
-                            }
-                        } else {
-                            if (pid !== linkId && !flaggedMap.has(pid) && !checkedMap.has(pid)) {
-                                insertIndex = i + 1;
-                            }
-                        }
-                    }
-                    newData[foundSIdx].products.splice(insertIndex, 0, prodToMove);
-                    productsRef.set(newData);
-                } else {
-                    flagRef.child(linkId).set(Date.now()); 
-                    newData[foundSIdx].products.splice(foundPIdx, 1);
-                    newData[foundSIdx].products.push(prodToMove);
-                    productsRef.set(newData);
+        function attachScrollSafeClick(btnEl, onValidClick) {
+            let startX = 0;
+            let startY = 0;
+            let moved = false;
+            let lastScrollTs = 0;
+
+            btnEl.addEventListener('touchstart', (e) => {
+                if (!e.touches || e.touches.length === 0) return;
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                moved = false;
+                btnEl.classList.remove('touch-active');
+            }, { passive: true });
+
+            btnEl.addEventListener('touchmove', (e) => {
+                if (!e.touches || e.touches.length === 0) return;
+                const dx = Math.abs(e.touches[0].clientX - startX);
+                const dy = Math.abs(e.touches[0].clientY - startY);
+                if (dx > 8 || dy > 8) {
+                    moved = true;
+                    lastScrollTs = Date.now();
+                    btnEl.classList.remove('touch-active');
                 }
-            }
+            }, { passive: true });
+
+            btnEl.addEventListener('touchend', () => {
+                if (moved) {
+                    lastScrollTs = Date.now();
+                    btnEl.classList.remove('touch-active');
+                }
+            }, { passive: true });
+
+            btnEl.addEventListener('touchcancel', () => {
+                moved = true;
+                lastScrollTs = Date.now();
+                btnEl.classList.remove('touch-active');
+            }, { passive: true });
+
+            btnEl.addEventListener('click', (e) => {
+                if (moved || (Date.now() - lastScrollTs < 300)) {
+                    e.preventDefault();
+                    return;
+                }
+                onValidClick();
+            });
         }
 
         function renderColumns() {
@@ -2212,7 +2680,7 @@
                 const colorBg = bgColors[index % bgColors.length];
                 columnLi.innerHTML = `
                     <div class="column-header">
-                        <div class="column-number" title="${group.name}">${group.name}</div>
+                        <div class="column-number" title="${escapeHtml(group.name)}">${escapeHtml(group.name)}</div>
                         <div class="column-action-row">
                             <button class="btn-open-column" onclick="salinAcakDariGrup(${index})">ACAK</button>
                             <button type="button" class="btn-store-shortcut" onclick="openEditorModal(${index})" title="Kelola Toko Ini">KELOLA</button>
@@ -2222,9 +2690,7 @@
 
                 if (group.products) {
                     let sortedProducts = [...group.products].sort((a, b) => {
-                        let keyA = encodeFirebaseKey(a.link);
-                        let keyB = encodeFirebaseKey(b.link);
-                        return getProductSortTier(keyA) - getProductSortTier(keyB);
+                        return getProductSortTier(group.name, a) - getProductSortTier(group.name, b);
                     });
 
                     let hiddenContainer = document.createElement('div');
@@ -2233,18 +2699,20 @@
                     let hasHidden = false;
 
                     sortedProducts.forEach((prod, pIdx) => {
-                        const linkKey = encodeFirebaseKey(prod.link);
-                        const isFlagged = flaggedMap.has(linkKey);
-                        const isPendingFlag = (!isFlagged && linkKey === pendingFlagId);
+                        const flagInfo = resolveFlagInfo(group.name, prod);
+                        const isFlagged = flagInfo.isFlagged;
+                        const flagKey = flagInfo.key;
+                        const isPendingFlag = (!isFlagged && flagKey === pendingFlagId);
 
-                        const isChecked = checkedMap.has(linkKey);
-                        const isPendingCheck = (linkKey === pendingCheckId);
+                        const checkKey = getProductCheckKey(group.name, prod);
+                        const isChecked = checkedMap.has(checkKey);
+                        const isPendingCheck = (checkKey === pendingCheckId);
                         
                         let displayTime = '';
                         let isOver24h = false;
                         
                         if (isFlagged) {
-                            let fVal = flaggedMap.get(linkKey);
+                            let fVal = flagInfo.value;
                             if (typeof fVal === 'number') {
                                 if (Date.now() - fVal >= 86400000) { isOver24h = true; }
                                 let dt = new Date(fVal);
@@ -2267,8 +2735,6 @@
                         }
 
                         let btnClass = isFlagged ? (isOver24h ? "btn-product-link flagged-green" : "btn-product-link flagged") : (isChecked ? "btn-product-link checked-item" : "btn-product-link");
-                        let clickEvent = isFlagged ? "tampilkanToast('Produk ini diblokir/habis!')" : `bukaTautanAffiliate('${prod.link}', this)`;
-                        
                         let flagBtnClass = isFlagged ? "btn-flag active" : (isPendingFlag ? "btn-flag pending" : "btn-flag");
                         let checkBtnClass = isPendingCheck ? "btn-check pending" : (isChecked ? "btn-check active" : "btn-check");
 
@@ -2278,14 +2744,36 @@
                         let checkIcon = isChecked ? '✔' : (isPendingCheck ? '✔' : '');
 
                         prodDiv.innerHTML = `
-                            <button class="${btnClass}" style="background-color: ${isFlagged ? '' : colorBg};" onclick="${clickEvent}" ontouchstart="this.classList.add('touch-active')" ontouchend="setTimeout(()=>this.classList.remove('touch-active'),140)" ontouchcancel="this.classList.remove('touch-active')">
-                                <span class="product-title">${displayName}</span>
-                                ${displayPrice ? `<div class="product-price">${displayPrice}</div>` : ''}
+                            <button type="button" class="${btnClass}" style="background-color: ${isFlagged ? '' : colorBg};">
+                                <span class="product-title">${escapeHtml(displayName)}</span>
+                                ${displayPrice ? `<div class="product-price">${escapeHtml(displayPrice)}</div>` : ''}
                                 ${timeHtml}
                             </button>
-                            <button class="${flagBtnClass}" onclick="toggleFlag('${linkKey}', ${isFlagged})" title="${isFlagged ? 'Buka Blokir' : 'Blokir Produk'}">✖</button>
-                            <button class="${checkBtnClass}" onclick="toggleCheck('${linkKey}', ${isChecked})" title="${isChecked ? 'Hapus Centang (Tap 2x)' : 'Centang Produk (Tap 2x)'}">${checkIcon}</button>
+                            <button type="button" class="${checkBtnClass}" title="${isChecked ? 'Hapus Centang (Tap 2x)' : 'Centang Produk (Tap 2x)'}">${checkIcon}</button>
+                            <button type="button" class="${flagBtnClass}" title="${isFlagged ? 'Buka Blokir' : 'Blokir Produk'}">✖</button>
                         `;
+
+                        const mainBtn = prodDiv.querySelector('.btn-product-link');
+                        const checkBtn = prodDiv.querySelector('.btn-check');
+                        const flagBtn = prodDiv.querySelector('.btn-flag');
+
+                        attachScrollSafeClick(mainBtn, () => {
+                            if (isFlagged) {
+                                tampilkanToast('Produk ini diblokir/habis!');
+                            } else {
+                                bukaTautanAffiliate(prod.link, mainBtn);
+                            }
+                        });
+
+                        checkBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            toggleCheck(index, checkKey, isChecked);
+                        });
+
+                        flagBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            toggleFlag(index, flagKey, isFlagged);
+                        });
 
                         if (pIdx < 5) {
                             columnLi.appendChild(prodDiv);
@@ -2334,14 +2822,14 @@
         window.salinAcakDariGrup = function(groupIndex) {
             const group = groupedProducts[groupIndex];
             if (group && group.products.length > 0) {
-                let activeProds = group.products.filter(p => !flaggedMap.has(encodeFirebaseKey(p.link)));
+                let activeProds = group.products.filter(p => !resolveFlagInfo(group.name, p).isFlagged);
                 if(activeProds.length === 0) return tampilkanToast("Semua produk habis/diblokir!");
                 const randomItem = activeProds[Math.floor(Math.random() * activeProds.length)];
                 bukaTautanAffiliate(randomItem.link);
             }
         };
 
-        // ================= EDITOR VISUAL (DENGAN KUNCI 1 SWIPE = 1 TOKO) =================
+        // ================= EDITOR VISUAL MODERN (DENGAN KUNCI 1 SWIPE = 1 TOKO) =================
         let editorData = [];
         let expandedStores = {}; 
         let currentEditorCardIdx = 0;
@@ -2425,9 +2913,7 @@
             editorData.forEach(store => {
                 if(store.products) {
                     store.products.sort((a, b) => {
-                        let keyA = encodeFirebaseKey(a.link);
-                        let keyB = encodeFirebaseKey(b.link);
-                        return getProductSortTier(keyA) - getProductSortTier(keyB);
+                        return getProductSortTier(store.name, a) - getProductSortTier(store.name, b);
                     });
                 }
             });
@@ -2463,22 +2949,23 @@
                 let productsHtml = '';
                 let hiddenProductsHtml = '';
                 let hasHidden = false;
+                const totalProds = store.products ? store.products.length : 0;
 
                 if(store.products && store.products.length > 0) {
                     store.products.forEach((p, pIdx) => {
-                        let pId = encodeFirebaseKey(p.link);
-                        let isFlagged = flaggedMap.has(pId);
-                        let isChecked = checkedMap.has(pId);
+                        const flagInfo = resolveFlagInfo(store.name, p);
+                        const isFlagged = flagInfo.isFlagged;
+                        const isChecked = isProductChecked(store.name, p);
                         
                         let displayTime = '';
                         let isOver24h = false;
                         
                         if (isFlagged) {
-                            let fVal = flaggedMap.get(pId);
+                            let fVal = flagInfo.value;
                             if (typeof fVal === 'number') {
                                 if (Date.now() - fVal >= 86400000) { isOver24h = true; }
                                 let dt = new Date(fVal);
-                                let days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                                let days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
                                 displayTime = `${days[dt.getDay()]}, ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth()+1).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
                             } else if (typeof fVal === 'string') {
                                 displayTime = fVal;
@@ -2486,27 +2973,32 @@
                         }
                         
                         let titleStyle = isFlagged ? "text-decoration: line-through; color: var(--text-muted);" : "color: var(--text-main);";
-                        let linkStyle = isFlagged ? "color: var(--text-muted);" : "color: var(--action-blue);";
                         let originalBgColor = isFlagged ? (isOver24h ? "var(--success-soft)" : "var(--bg-color)") : "var(--card-bg)";
                         let borderColor = (isFlagged && isOver24h) ? "var(--success-green)" : (isChecked && !isFlagged ? "var(--success-green)" : "var(--border-color)");
                         
                         let timeColorEditor = isOver24h ? "var(--success-green)" : "var(--danger-red)";
-                        let timeHtmlEditor = (isFlagged && displayTime !== '') ? ` <span style="font-size: 10px; color: ${timeColorEditor}; font-weight: 800;">(${displayTime})</span>` : '';
-
-                        let flagBadge = isFlagged ? `<span style="background: var(--danger-red); color: white; padding: 2px 5px; border-radius: 4px; font-size: 9px; font-weight: bold; margin-left: 4px;">DIBLOKIR</span>${timeHtmlEditor}` : (isChecked ? `<span style="background: var(--success-green); color: white; padding: 2px 5px; border-radius: 4px; font-size: 9px; font-weight: bold; margin-left: 4px;">DICENTANG</span>` : '');
+                        let statusBadge = '';
+                        if (isFlagged) {
+                            statusBadge = `<span style="background: var(--danger-red); color: white; padding: 2px 6px; border-radius: 5px; font-size: 9px; font-weight: 800; flex-shrink: 0;">DIBLOKIR${displayTime ? ' • ' + displayTime : ''}</span>`;
+                            if (isOver24h) {
+                                statusBadge = `<span style="background: ${timeColorEditor}; color: white; padding: 2px 6px; border-radius: 5px; font-size: 9px; font-weight: 800; flex-shrink: 0;">SIAP BUKA${displayTime ? ' • ' + displayTime : ''}</span>`;
+                            }
+                        } else if (isChecked) {
+                            statusBadge = `<span style="background: var(--success-green); color: white; padding: 2px 6px; border-radius: 5px; font-size: 9px; font-weight: 800; flex-shrink: 0;">DICENTANG</span>`;
+                        }
 
                         let prodHtml = `
-                        <div id="editor-prod-${sIdx}-${pIdx}" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; background: ${originalBgColor}; padding: 8px 10px; border-radius: 8px; border: 1px solid ${borderColor}; transition: background-color 0.4s ease-out;">
-                            <div style="font-size: 12px; line-height: 1.4; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px;">
-                                <strong style="${titleStyle}">${p.nama}</strong> ${flagBadge}<br>
-                                <span style="${linkStyle} font-size: 10px;">${p.link}</span>
+                        <div id="editor-prod-${sIdx}-${pIdx}" class="editor-prod-card" style="background: ${originalBgColor}; border-color: ${borderColor};">
+                            <div class="editor-prod-top">
+                                <div class="editor-prod-title" style="${titleStyle}">${escapeHtml(p.nama)}</div>
+                                ${statusBadge}
                             </div>
-                            <div style="display: flex; gap: 4px; justify-content: flex-end; flex-shrink: 0;">
-                                <button class="editor-btn" onclick="moveProductUp(${sIdx}, ${pIdx})" ${pIdx === 0 ? 'disabled style="opacity:0.3"' : ''}>Naik</button>
-                                <button class="editor-btn" onclick="moveProductDown(${sIdx}, ${pIdx})" ${pIdx === store.products.length - 1 ? 'disabled style="opacity:0.3"' : ''}>Turun</button>
-                                <button class="editor-btn" onclick="copyProduct(${sIdx}, ${pIdx})" title="Salin Produk">Salin</button>
-                                <button class="editor-btn" onclick="editProduct(${sIdx}, ${pIdx})">Edit</button>
-                                <button class="editor-btn" onclick="deleteProduct(${sIdx}, ${pIdx})">Hapus</button>
+                            <div class="editor-prod-actions">
+                                <button type="button" class="editor-btn" onclick="moveProductUp(${sIdx}, ${pIdx})" ${pIdx === 0 ? 'disabled style="opacity:0.35"' : ''}>Naik</button>
+                                <button type="button" class="editor-btn" onclick="moveProductDown(${sIdx}, ${pIdx})" ${pIdx === store.products.length - 1 ? 'disabled style="opacity:0.35"' : ''}>Turun</button>
+                                <button type="button" class="editor-btn editor-btn-move" onclick="openMoveProductModal(${sIdx}, ${pIdx})">Pindahkan</button>
+                                <button type="button" class="editor-btn" onclick="editProduct(${sIdx}, ${pIdx})">Edit</button>
+                                <button type="button" class="editor-btn editor-btn-danger" onclick="deleteProduct(${sIdx}, ${pIdx})">Hapus</button>
                             </div>
                         </div>`;
 
@@ -2527,31 +3019,31 @@
                             <div id="hidden-prods-${sIdx}" style="display: ${displayStyle};">
                                 ${hiddenProductsHtml}
                             </div>
-                            <button class="editor-btn" onclick="toggleHiddenProducts(${sIdx}, ${store.products.length - 5})" id="btn-toggle-prods-${sIdx}" style="width: 100%; margin-bottom: 8px; border: 1px dashed var(--border-color); color: var(--action-blue); background: var(--card-bg); padding: 8px;">
+                            <button type="button" class="editor-btn" onclick="toggleHiddenProducts(${sIdx}, ${store.products.length - 5})" id="btn-toggle-prods-${sIdx}" style="width: 100%; margin-bottom: 8px; border: 1px dashed var(--border-color); color: var(--action-blue); background: var(--card-bg); padding: 8px;">
                                 ${btnText}
                             </button>
                         `;
                     }
 
                 } else {
-                    productsHtml = '<div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 16px;">Belum ada produk di toko ini.</div>';
+                    productsHtml = '<div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 24px 12px; background: var(--card-bg); border-radius: 10px; border: 1px dashed var(--border-color);">Belum ada produk di toko ini.</div>';
                 }
 
                 storeDiv.innerHTML = `
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 10px; flex-shrink: 0;">
-                        <div>
-                            <strong style="color: var(--shopee-orange); font-size: 14px;">${store.name}</strong>
-                            <span style="font-size: 11px; color: var(--text-muted); margin-left: 6px;">(${sIdx + 1}/${editorData.length})</span>
+                    <div class="editor-store-head">
+                        <div class="editor-store-meta">
+                            <div class="editor-store-name">${escapeHtml(store.name)}</div>
+                            <div class="editor-store-sub">Toko ${sIdx + 1} dari ${editorData.length} • ${totalProds} Produk</div>
                         </div>
-                        <div style="display: flex; gap: 4px;">
-                            <button class="editor-btn" onclick="editStoreName(${sIdx})">Nama</button>
-                            <button class="editor-btn" style="color: var(--danger-red);" onclick="deleteStore(${sIdx})">Hapus</button>
+                        <div style="display: flex; gap: 5px; flex-shrink: 0;">
+                            <button type="button" class="editor-btn" onclick="editStoreName(${sIdx})">Nama</button>
+                            <button type="button" class="editor-btn editor-btn-danger" onclick="deleteStore(${sIdx})">Hapus</button>
                         </div>
                     </div>
                     <div id="editor-store-list-${sIdx}" style="padding-right: 2px; margin-bottom: 10px; overflow-y: auto; flex: 1;">
                         ${productsHtml}
                     </div>
-                    <button onclick="addProduct(${sIdx})" style="width: 100%; padding: 10px; border-radius: 8px; border: 1.5px dashed var(--action-blue); background: var(--card-bg); cursor: pointer; font-weight: 800; font-size: 12px; color: var(--action-blue); flex-shrink: 0; margin-top: auto;">+ Tambah Produk ke Toko Ini</button>
+                    <button type="button" class="btn-add-product-modern" onclick="addProduct(${sIdx})">+ Tambah Produk</button>
                 `;
                 editorBody.appendChild(storeDiv);
             });
@@ -2590,14 +3082,15 @@
                 if (el) {
                     el.style.backgroundColor = '#fef08a'; 
                     setTimeout(() => { 
-                        let pIdTemp = encodeFirebaseKey(editorData[focusSIdx].products[focusPIdx].link);
-                        let isFlag = flaggedMap.has(pIdTemp);
+                        const storeObj = editorData[focusSIdx];
+                        const prodObj = storeObj && storeObj.products ? storeObj.products[focusPIdx] : null;
+                        if (!prodObj) return;
+                        const flagInfo = resolveFlagInfo(storeObj.name, prodObj);
                         let isOvr24 = false;
-                        if(isFlag) {
-                            let fV = flaggedMap.get(pIdTemp);
-                            if(typeof fV === 'number' && Date.now() - fV >= 86400000) isOvr24 = true;
+                        if (flagInfo.isFlagged && typeof flagInfo.value === 'number' && Date.now() - flagInfo.value >= 86400000) {
+                            isOvr24 = true;
                         }
-                        el.style.backgroundColor = isFlag ? (isOvr24 ? "var(--success-soft)" : "var(--bg-color)") : "var(--card-bg)"; 
+                        el.style.backgroundColor = flagInfo.isFlagged ? (isOvr24 ? "var(--success-soft)" : "var(--bg-color)") : "var(--card-bg)"; 
                     }, 600);
                 }
             }
@@ -2634,109 +3127,215 @@
             }
         }
 
-        function getInsertIndexForActive(storeProducts) {
+        function getInsertIndexForActive(storeName, storeProducts) {
             let insertIndex = 0;
             for (let i = 0; i < storeProducts.length; i++) {
-                let pid = encodeFirebaseKey(storeProducts[i].link);
-                if (!flaggedMap.has(pid) && !checkedMap.has(pid)) insertIndex = i + 1;
+                const pItem = storeProducts[i];
+                if (!resolveFlagInfo(storeName, pItem).isFlagged && !isProductChecked(storeName, pItem)) {
+                    insertIndex = i + 1;
+                }
             }
             return insertIndex;
         }
 
         window.addStore = function() {
-            let name = prompt("Masukkan nama toko baru:");
-            if (name) { 
-                editorData.push({ name: name, products: [] }); 
-                renderEditorUI(-2, -1); 
-            }
+            openCustomModal({
+                title: "Buat Toko Baru",
+                field1: {
+                    label: "Nama Toko",
+                    placeholder: "Masukkan nama toko baru...",
+                    value: ""
+                },
+                confirmText: "Tambah Toko",
+                onResult: (res) => {
+                    if (!res || !res.confirmed) return;
+                    const name = (res.value1 || "").trim();
+                    if (!name) return tampilkanToast("Nama toko tidak boleh kosong!");
+                    editorData.push({ name: name, products: [] });
+                    renderEditorUI(-2, -1);
+                }
+            });
         }
         
         window.editStoreName = function(sIdx) {
-            let newName = prompt("Ganti nama toko:", editorData[sIdx].name);
-            if (newName) { editorData[sIdx].name = newName; renderEditorUI(sIdx, -1); }
-        }
-        window.deleteStore = function(sIdx) {
-            if (confirm("Yakin ingin menghapus toko ini beserta SEMUA isinya?")) {
-                editorData.splice(sIdx, 1);
-                if (currentEditorCardIdx >= editorData.length) {
-                    currentEditorCardIdx = Math.max(0, editorData.length - 1);
+            const oldName = editorData[sIdx].name;
+            openCustomModal({
+                title: "Ubah Nama Toko",
+                field1: {
+                    label: "Nama Toko",
+                    placeholder: "Masukkan nama toko...",
+                    value: oldName
+                },
+                confirmText: "Simpan",
+                onResult: (res) => {
+                    if (!res || !res.confirmed) return;
+                    const newName = (res.value1 || "").trim();
+                    if (!newName || newName === oldName) return;
+                    if (editorData[sIdx].products) {
+                        editorData[sIdx].products.forEach(p => {
+                            migrateProductStates(oldName, p, newName, p);
+                        });
+                    }
+                    editorData[sIdx].name = newName;
+                    renderEditorUI(sIdx, -1);
                 }
-                renderEditorUI(currentEditorCardIdx, -1);
-            }
+            });
+        }
+
+        window.deleteStore = function(sIdx) {
+            const storeName = editorData[sIdx].name;
+            openCustomModal({
+                title: "Hapus Toko",
+                description: `Yakin ingin menghapus toko "${storeName}" beserta semua produk di dalamnya?`,
+                confirmText: "Hapus Toko",
+                danger: true,
+                onResult: (res) => {
+                    if (!res || !res.confirmed) return;
+                    editorData.splice(sIdx, 1);
+                    if (currentEditorCardIdx >= editorData.length) {
+                        currentEditorCardIdx = Math.max(0, editorData.length - 1);
+                    }
+                    renderEditorUI(currentEditorCardIdx, -1);
+                }
+            });
         }
 
         window.addProduct = function(sIdx) {
-            let nama = prompt("Masukkan Nama Produk (Contoh: Sepatu Pria - Rp 50.000):");
-            if (!nama) return;
-            let link = prompt("Masukkan Link URL Produk (Contoh: https://shp.ee/...):");
-            if (!link) return;
-            
-            if(!editorData[sIdx].products) editorData[sIdx].products = [];
-            
-            let newProdKey = encodeFirebaseKey(link);
-            if (newProdKey) {
-                checkedMap.delete(newProdKey);
-                if (checkRef) checkRef.child(newProdKey).remove();
-            }
+            const storeName = editorData[sIdx].name;
+            openCustomModal({
+                title: `Tambah Produk (${storeName})`,
+                field1: {
+                    label: "Nama Produk",
+                    placeholder: "Contoh: Sepatu Pria - Rp 50.000",
+                    value: ""
+                },
+                field2: {
+                    label: "Tautan Produk",
+                    placeholder: "Tempel tautan produk di sini...",
+                    value: ""
+                },
+                confirmText: "Tambah Produk",
+                onResult: (res) => {
+                    if (!res || !res.confirmed) return;
+                    const nama = (res.value1 || "").trim();
+                    const link = (res.value2 || "").trim();
+                    if (!nama || !link) return tampilkanToast("Nama dan tautan wajib diisi!");
+                    if (!link.toLowerCase().startsWith("http")) return tampilkanToast("Tautan produk tidak valid!");
 
-            let newProd = { nama: nama, link: link };
-            
-            let insertIndex = getInsertIndexForActive(editorData[sIdx].products);
-            editorData[sIdx].products.splice(insertIndex, 0, newProd);
-            
-            if(editorData[sIdx].products.length > 5) expandedStores[sIdx] = true;
-            
-            renderEditorUI(sIdx, insertIndex);
+                    if(!editorData[sIdx].products) editorData[sIdx].products = [];
+
+                    let newProd = { nama: nama, link: link };
+                    let newCheckKey = getProductCheckKey(storeName, newProd);
+                    if (newCheckKey) {
+                        checkedMap.delete(newCheckKey);
+                        if (checkRef) checkRef.child(newCheckKey).remove();
+                    }
+
+                    let insertIndex = getInsertIndexForActive(storeName, editorData[sIdx].products);
+                    editorData[sIdx].products.splice(insertIndex, 0, newProd);
+
+                    if(editorData[sIdx].products.length > 5) expandedStores[sIdx] = true;
+                    renderEditorUI(sIdx, insertIndex);
+                }
+            });
         }
 
-        window.copyProduct = function(sIdx, pIdx) {
-            let prod = editorData[sIdx].products[pIdx];
-            let nama = prompt("Salin Produk (Sesuaikan Nama):", prod.nama + " (Copy)");
-            if (!nama) return;
-            let link = prompt("Salin Produk (Sesuaikan Link):", prod.link);
-            if (!link) return;
-            
-            if(!editorData[sIdx].products) editorData[sIdx].products = [];
-            
-            let newProdKey = encodeFirebaseKey(link);
-            if (newProdKey) {
-                checkedMap.delete(newProdKey);
-                if (checkRef) checkRef.child(newProdKey).remove();
+        window.openMoveProductModal = function(fromSIdx, pIdx) {
+            if (editorData.length < 2) {
+                return tampilkanToast("Minimal harus ada 2 toko untuk memindahkan produk!");
             }
 
-            let newProd = { nama: nama, link: link };
-            
-            let insertIndex = getInsertIndexForActive(editorData[sIdx].products);
-            editorData[sIdx].products.splice(insertIndex, 0, newProd);
-            
-            if(editorData[sIdx].products.length > 5) expandedStores[sIdx] = true;
+            const prod = editorData[fromSIdx].products[pIdx];
+            const options = [];
+            editorData.forEach((st, idx) => {
+                if (idx !== fromSIdx) {
+                    const count = st.products ? st.products.length : 0;
+                    options.push({
+                        label: st.name,
+                        meta: `${count} Produk`,
+                        value: idx
+                    });
+                }
+            });
 
-            renderEditorUI(sIdx, insertIndex);
-            tampilkanToast("Produk berhasil diduplikat!");
+            openCustomModal({
+                title: "Pindahkan Produk",
+                description: `Pilih toko tujuan untuk memindahkan "${prod.nama}":`,
+                listItems: options,
+                onResult: (res) => {
+                    if (!res || res.selectedValue === undefined) return;
+                    const toSIdx = res.selectedValue;
+                    const fromStore = editorData[fromSIdx];
+                    const toStore = editorData[toSIdx];
+                    if (!fromStore || !toStore) return;
+
+                    const movedProd = fromStore.products.splice(pIdx, 1)[0];
+                    migrateProductStates(fromStore.name, movedProd, toStore.name, movedProd);
+
+                    if (!toStore.products) toStore.products = [];
+                    toStore.products.push(movedProd);
+                    toStore.products.sort((a, b) => getProductSortTier(toStore.name, a) - getProductSortTier(toStore.name, b));
+
+                    renderEditorUI(fromSIdx, -1);
+                    tampilkanToast(`Dipindahkan ke ${toStore.name}!`);
+                }
+            });
         }
 
         window.editProduct = function(sIdx, pIdx) {
-            let prod = editorData[sIdx].products[pIdx];
-            let nama = prompt("Edit Nama Produk:", prod.nama);
-            if (!nama) return;
-            let link = prompt("Edit Link URL Produk:", prod.link);
-            if (!link) return;
+            const storeName = editorData[sIdx].name;
+            const prod = editorData[sIdx].products[pIdx];
 
-            editorData[sIdx].products.splice(pIdx, 1);
-            
-            let editedProd = { nama: nama, link: link };
-            let insertIndex = getInsertIndexForActive(editorData[sIdx].products);
-            
-            if (insertIndex > editorData[sIdx].products.length) {
-                insertIndex = editorData[sIdx].products.length;
-            }
+            openCustomModal({
+                title: "Edit Produk",
+                field1: {
+                    label: "Nama Produk",
+                    placeholder: "Masukkan nama produk...",
+                    value: prod.nama
+                },
+                field2: {
+                    label: "Tautan Produk",
+                    placeholder: "Tempel tautan produk di sini...",
+                    value: prod.link
+                },
+                confirmText: "Simpan Perubahan",
+                onResult: (res) => {
+                    if (!res || !res.confirmed) return;
+                    const nama = (res.value1 || "").trim();
+                    const link = (res.value2 || "").trim();
+                    if (!nama || !link) return tampilkanToast("Nama dan tautan wajib diisi!");
+                    if (!link.toLowerCase().startsWith("http")) return tampilkanToast("Tautan produk tidak valid!");
 
-            editorData[sIdx].products.splice(insertIndex, 0, editedProd);
-            renderEditorUI(sIdx, insertIndex);
+                    const editedProd = { nama: nama, link: link };
+                    migrateProductStates(storeName, prod, storeName, editedProd);
+
+                    editorData[sIdx].products.splice(pIdx, 1);
+                    let insertIndex = getInsertIndexForActive(storeName, editorData[sIdx].products);
+                    if (insertIndex > editorData[sIdx].products.length) {
+                        insertIndex = editorData[sIdx].products.length;
+                    }
+                    editorData[sIdx].products.splice(insertIndex, 0, editedProd);
+                    editorData[sIdx].products.sort((a, b) => getProductSortTier(storeName, a) - getProductSortTier(storeName, b));
+
+                    const newIdx = editorData[sIdx].products.indexOf(editedProd);
+                    renderEditorUI(sIdx, newIdx);
+                }
+            });
         }
         
         window.deleteProduct = function(sIdx, pIdx) {
-            if (confirm("Hapus produk ini?")) { editorData[sIdx].products.splice(pIdx, 1); renderEditorUI(sIdx, -1); }
+            const prod = editorData[sIdx].products[pIdx];
+            openCustomModal({
+                title: "Hapus Produk",
+                description: `Yakin ingin menghapus produk "${prod.nama}"?`,
+                confirmText: "Hapus",
+                danger: true,
+                onResult: (res) => {
+                    if (!res || !res.confirmed) return;
+                    editorData[sIdx].products.splice(pIdx, 1);
+                    renderEditorUI(sIdx, -1);
+                }
+            });
         }
 
         window.saveEditorData = function() {
