@@ -992,11 +992,30 @@
             background: var(--shopee-orange-soft);
         }
 
-        .btn-dl-item-open {
+        .dl-link-card.is-flagged {
+            border-style: dashed;
+            border-color: var(--text-muted);
+        }
+
+        .dl-link-card.is-flagged-green {
+            border-style: dashed;
+            border-color: var(--success-green);
+            background: var(--success-soft);
+        }
+
+        .dl-item-top-row {
+            display: flex;
+            align-items: stretch;
+            gap: 6px;
             width: 100%;
-            padding: 10px 12px;
+        }
+
+        .btn-dl-item-open {
+            flex: 1;
+            min-width: 0;
+            padding: 9px 11px;
             border-radius: 9px;
-            border: none;
+            border: 1px solid transparent;
             color: #ffffff;
             font-size: 12px;
             font-weight: 800;
@@ -1009,8 +1028,8 @@
             box-shadow: var(--shadow-sm);
             transition: transform 0.08s, filter 0.12s;
         }
-        .btn-dl-item-open:active,
-        .btn-dl-item-open.touch-active {
+        .btn-dl-item-open:active:not(.flagged):not(.flagged-green),
+        .btn-dl-item-open.touch-active:not(.flagged):not(.flagged-green) {
             transform: scale(0.97);
             filter: brightness(0.88);
         }
@@ -1020,12 +1039,49 @@
         .btn-dl-item-open.slot-3 { background-color: #22c55e; }
         .btn-dl-item-open.slot-4 { background-color: #f59e0b; }
 
-        .dl-item-title {
+        .btn-dl-item-open.flagged {
+            background-color: var(--border-color) !important;
+            color: var(--text-muted) !important;
+            filter: grayscale(100%);
+            opacity: 0.72;
+            cursor: not-allowed;
+            border: 1px dashed var(--text-muted);
+            box-shadow: none;
+        }
+
+        .btn-dl-item-open.flagged-green {
+            background-color: var(--success-soft) !important;
+            color: var(--text-main) !important;
+            cursor: not-allowed;
+            border: 1.5px dashed var(--success-green);
+            box-shadow: none;
+        }
+
+        .dl-item-main-col {
             min-width: 0;
             flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .dl-item-title {
+            min-width: 0;
+            width: 100%;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+        }
+
+        .btn-dl-item-open.flagged .dl-item-title,
+        .btn-dl-item-open.flagged-green .dl-item-title {
+            text-decoration: line-through;
+        }
+
+        .dl-item-time {
+            font-size: 9.5px;
+            font-weight: 800;
+            line-height: 1.2;
         }
 
         .dl-item-tag {
@@ -1039,17 +1095,62 @@
             letter-spacing: 0.3px;
         }
 
+        .btn-dl-item-open.flagged .dl-item-tag {
+            background: var(--danger-red);
+            color: #ffffff;
+        }
+
+        .btn-dl-item-open.flagged-green .dl-item-tag {
+            background: var(--success-green);
+            color: #ffffff;
+        }
+
+        .btn-dl-flag {
+            width: 38px;
+            flex-shrink: 0;
+            border-radius: 9px;
+            border: 1.5px solid rgba(239, 68, 68, 0.35);
+            background: var(--card-bg);
+            color: var(--danger-red);
+            font-size: 13px;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.06s, background-color 0.15s;
+        }
+        .btn-dl-flag:active { transform: scale(0.9); }
+        .btn-dl-flag.pending {
+            background: var(--warning-orange);
+            border-color: var(--warning-orange);
+            color: #ffffff;
+        }
+        .btn-dl-flag.active {
+            background: var(--danger-red);
+            border-color: var(--danger-red);
+            color: #ffffff;
+        }
+
         .dl-item-actions {
             display: flex;
-            gap: 5px;
+            gap: 4px;
         }
 
         .dl-item-actions .editor-btn {
             flex: 1;
             text-align: center;
-            padding: 6px 4px;
-            font-size: 10.5px;
+            padding: 6px 2px;
+            font-size: 10px;
             background: var(--card-bg);
+            white-space: nowrap;
+        }
+
+        .dl-item-actions .editor-btn.editor-btn-top {
+            background: var(--shopee-orange-soft);
+            border-color: rgba(238, 77, 45, 0.4);
+            color: var(--shopee-orange);
+            font-weight: 800;
         }
 
         .dl-item-actions .editor-btn.editor-btn-danger {
@@ -1741,7 +1842,7 @@
         </section>
     </div>
 
-    <!-- MODAL ATUR MULTI-DIRECT LINK -->
+    <!-- MODAL ATUR MULTI-DIRECT LINK (FLAG 24 JAM + TOMBOL TOP + DEFAULT ACAK NONAKTIF) -->
     <div id="directLinkManagerModal" class="modal hidden">
         <div class="modal-content dl-modal-box">
             <div class="modal-header">
@@ -1759,11 +1860,11 @@
                     </div>
                 </div>
 
-                <!-- OPSI ACAK -->
+                <!-- OPSI ACAK (DEFAULT NONAKTIF) -->
                 <div class="dl-random-card">
                     <div class="dl-random-info">
                         <div class="dl-random-title">Mode ACAK</div>
-                        <div id="dlRandomStatusDesc" class="dl-random-desc">Memilih link yang tersedia secara acak saat tombol utama ditekan.</div>
+                        <div id="dlRandomStatusDesc" class="dl-random-desc">Nonaktif (Default): tombol utama hanya membuka link paling atas sebagai Utama.</div>
                     </div>
                     <label class="switch">
                         <input type="checkbox" id="dlRandomToggle" onchange="toggleDirectLinkRandomMode(this.checked)">
@@ -2017,22 +2118,23 @@
             });
         })();
 
-        // ================= TEMPEL DARI CLIPBOARD (DENGAN PERMISSION) =================
+        // ================= TEMPEL DARI CLIPBOARD (LANGSUNG + FALLBACK BRIDGE/WEBVIEW) =================
         window.tempelDariClipboard = async function(inputId) {
             const inputEl = document.getElementById(inputId);
             if (!inputEl) return;
 
-            if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+            // Cek bridge native Android bila tersedia di APK
+            if (window.AndroidClipboard && typeof window.AndroidClipboard.getText === 'function') {
                 try {
-                    const perm = await navigator.permissions.query({ name: 'clipboard-read' });
-                    if (perm && perm.state === 'denied') {
+                    const nativeText = String(window.AndroidClipboard.getText() || '').trim();
+                    if (nativeText) {
+                        inputEl.value = nativeText;
+                        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
                         inputEl.focus();
-                        tampilkanToast("Izin clipboard ditolak. Aktifkan izin Clipboard di browser atau tekan lama lalu Tempel.");
+                        tampilkanToast("Tautan berhasil ditempel!");
                         return;
                     }
-                } catch (_) {
-                    // Sebagian browser/WebView tidak mendukung query clipboard-read, lanjut ke readText
-                }
+                } catch (_) {}
             }
 
             if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
@@ -2049,12 +2151,8 @@
                     inputEl.focus();
                     tampilkanToast("Tautan berhasil ditempel!");
                     return;
-                } catch (err) {
-                    if (err && err.name === 'NotAllowedError') {
-                        inputEl.focus();
-                        tampilkanToast("Izin akses clipboard tidak diberikan. Tekan lama kotak lalu pilih Tempel.");
-                        return;
-                    }
+                } catch (_) {
+                    // Lanjut ke fallback execCommand
                 }
             }
 
@@ -2072,7 +2170,7 @@
             } catch (_) {}
 
             inputEl.focus();
-            tampilkanToast("Tekan lama pada kotak lalu pilih Tempel (izin clipboard dibatasi perangkat).");
+            tampilkanToast("WebView membatasi baca clipboard. Ketuk ikon papan klip di keyboard untuk menempel.");
         };
 
         // ================= MODAL KUSTOM (BEBAS HEADER HTTP) =================
@@ -2276,6 +2374,16 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function formatFlagTimestamp(fVal) {
+            if (typeof fVal === 'number') {
+                const dt = new Date(fVal);
+                const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+                return `${days[dt.getDay()]}, ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+            }
+            if (typeof fVal === 'string') return fVal;
+            return '';
+        }
+
         function salinTeksAkurat(teks) {
             if (!teks) return false;
             let berhasil = false;
@@ -2326,7 +2434,7 @@
         if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
         const db = firebase.database();
 
-        // ================= LOGIKA MULTI-DIRECT LINK (4 SLOT + MODE ACAK + URUTAN) =================
+        // ================= LOGIKA MULTI-DIRECT LINK (4 SLOT + FLAG 24 JAM + TOP + DEFAULT ACAK NONAKTIF) =================
         const directLinksRef = db.ref('shopee_affiliate/direct_links');
         const DIRECT_LINK_SLOTS_META = {
             slot1: { elId: 'labelDirectLink1', fallback: 'Direct Link 1', cssClass: 'slot-1', legacyKey: 'shopee_direct_link_top_url' },
@@ -2336,10 +2444,26 @@
         };
 
         let activeDirectLinkModalSlot = null;
+        let pendingDlFlagKey = null;
+        let pendingDlFlagTimer = null;
+
+        function isDirectLinkFlagged(item) {
+            return !!(item && (typeof item.flaggedAt === 'number' || (typeof item.flaggedAt === 'string' && item.flaggedAt.trim() !== '')));
+        }
+
+        function sortDirectLinksActiveFirst(links) {
+            const active = [];
+            const flagged = [];
+            (links || []).forEach(item => {
+                if (isDirectLinkFlagged(item)) flagged.push(item);
+                else active.push(item);
+            });
+            return active.concat(flagged);
+        }
 
         function normalizeDirectLinkSlot(raw, fallbackLabel) {
             if (!raw || typeof raw !== 'object') {
-                return { label: fallbackLabel, url: "", random: true, links: [] };
+                return { label: fallbackLabel, url: "", random: false, links: [] };
             }
             const label = (raw.label && String(raw.label).trim()) ? String(raw.label).trim() : fallbackLabel;
             let rawLinks = [];
@@ -2351,17 +2475,27 @@
 
             let links = rawLinks
                 .filter(item => item && typeof item === 'object' && item.url && String(item.url).trim())
-                .map((item, idx) => ({
-                    label: (item.label && String(item.label).trim()) ? String(item.label).trim() : `Link ${idx + 1}`,
-                    url: String(item.url).trim()
-                }));
+                .map((item, idx) => {
+                    const obj = {
+                        label: (item.label && String(item.label).trim()) ? String(item.label).trim() : `Link ${idx + 1}`,
+                        url: String(item.url).trim()
+                    };
+                    if (typeof item.flaggedAt === 'number' || (typeof item.flaggedAt === 'string' && item.flaggedAt.trim() !== '')) {
+                        obj.flaggedAt = item.flaggedAt;
+                    }
+                    return obj;
+                });
 
             if (links.length === 0 && raw.url && String(raw.url).trim()) {
                 links = [{ label: label, url: String(raw.url).trim() }];
             }
 
-            const random = (typeof raw.random === 'boolean') ? raw.random : true;
-            const primaryUrl = links.length > 0 ? links[0].url : "";
+            links = sortDirectLinksActiveFirst(links);
+
+            // Default Mode ACAK adalah NONAKTIF (false) meskipun terdapat lebih dari 1 link
+            const random = raw.random === true;
+            const firstActive = links.find(item => !isDirectLinkFlagged(item));
+            const primaryUrl = firstActive ? firstActive.url : (links.length > 0 ? links[0].url : "");
 
             return {
                 label: label,
@@ -2380,7 +2514,7 @@
                 }
             } catch (_) {}
             const cachedUrl = localStorage.getItem(`shopee_direct_link_${slotKey}_url`) || (meta.legacyKey ? localStorage.getItem(meta.legacyKey) : "") || "";
-            return normalizeDirectLinkSlot({ label: meta.fallback, url: cachedUrl, random: true }, meta.fallback);
+            return normalizeDirectLinkSlot({ label: meta.fallback, url: cachedUrl, random: false }, meta.fallback);
         }
 
         let directLinkConfig = {
@@ -2402,16 +2536,25 @@
         function saveDirectLinkSlotToFirebase(slotKey, toastMsg) {
             const slot = directLinkConfig[slotKey];
             if (!slot) return;
-            const cleanLinks = (slot.links || [])
-                .filter(item => item && item.url && String(item.url).trim())
-                .map((item, idx) => ({
-                    label: (item.label && String(item.label).trim()) ? String(item.label).trim() : `Link ${idx + 1}`,
-                    url: String(item.url).trim()
-                }));
+            const cleanLinks = sortDirectLinksActiveFirst(
+                (slot.links || [])
+                    .filter(item => item && item.url && String(item.url).trim())
+                    .map((item, idx) => {
+                        const obj = {
+                            label: (item.label && String(item.label).trim()) ? String(item.label).trim() : `Link ${idx + 1}`,
+                            url: String(item.url).trim()
+                        };
+                        if (typeof item.flaggedAt === 'number' || (typeof item.flaggedAt === 'string' && item.flaggedAt.trim() !== '')) {
+                            obj.flaggedAt = item.flaggedAt;
+                        }
+                        return obj;
+                    })
+            );
+            const firstActive = cleanLinks.find(item => !isDirectLinkFlagged(item));
             const payload = {
                 label: (slot.label && String(slot.label).trim()) ? String(slot.label).trim() : DIRECT_LINK_SLOTS_META[slotKey].fallback,
-                url: cleanLinks.length > 0 ? cleanLinks[0].url : "",
-                random: (typeof slot.random === 'boolean') ? slot.random : true,
+                url: firstActive ? firstActive.url : (cleanLinks.length > 0 ? cleanLinks[0].url : ""),
+                random: slot.random === true,
                 links: cleanLinks
             };
             directLinkConfig[slotKey] = payload;
@@ -2464,24 +2607,32 @@
 
         window.bukaDirectLinkSlot = function(slotKey, btnElement = null) {
             const slot = directLinkConfig[slotKey];
-            const validLinks = (slot && Array.isArray(slot.links))
+            const allValidLinks = (slot && Array.isArray(slot.links))
                 ? slot.links.filter(item => item && item.url && item.url.toLowerCase().startsWith('http'))
                 : [];
 
-            if (validLinks.length === 0) {
+            if (allValidLinks.length === 0) {
                 tampilkanToast("Link belum diatur, klik Atur.");
                 return;
             }
 
-            let chosen = validLinks[0];
-            if (validLinks.length > 1 && slot.random === true) {
-                chosen = validLinks[Math.floor(Math.random() * validLinks.length)];
+            const activeLinks = allValidLinks.filter(item => !isDirectLinkFlagged(item));
+            if (activeLinks.length === 0) {
+                tampilkanToast("Semua link pada tombol ini diblokir/habis!");
+                return;
+            }
+
+            let chosen = activeLinks[0];
+            if (activeLinks.length > 1 && slot.random === true) {
+                chosen = activeLinks[Math.floor(Math.random() * activeLinks.length)];
             }
             bukaTautanAffiliate(chosen.url, btnElement);
         };
 
         window.gantiDirectLinkSlot = function(slotKey) {
             activeDirectLinkModalSlot = slotKey;
+            pendingDlFlagKey = null;
+            if (pendingDlFlagTimer) { clearTimeout(pendingDlFlagTimer); pendingDlFlagTimer = null; }
             const modal = document.getElementById('directLinkManagerModal');
             document.getElementById('dlNewLinkLabel').value = '';
             document.getElementById('dlNewLinkUrl').value = '';
@@ -2491,8 +2642,14 @@
 
         window.closeDirectLinkManagerModal = function() {
             activeDirectLinkModalSlot = null;
+            pendingDlFlagKey = null;
+            if (pendingDlFlagTimer) { clearTimeout(pendingDlFlagTimer); pendingDlFlagTimer = null; }
             document.getElementById('directLinkManagerModal').classList.add('hidden');
         };
+
+        function getDlFlagPendingToken(slotKey, idx, item) {
+            return `${slotKey}|${idx}|${item.url || ''}`;
+        }
 
         function renderDirectLinkManagerModal(syncLabelInput = false) {
             const slotKey = activeDirectLinkModalSlot;
@@ -2500,7 +2657,11 @@
 
             const meta = DIRECT_LINK_SLOTS_META[slotKey];
             const slot = directLinkConfig[slotKey];
-            const links = Array.isArray(slot.links) ? slot.links : [];
+            const links = sortDirectLinksActiveFirst(Array.isArray(slot.links) ? slot.links : []);
+            slot.links = links;
+
+            const activeCount = links.filter(item => !isDirectLinkFlagged(item)).length;
+            const flaggedCount = links.length - activeCount;
 
             document.getElementById('dlModalHeaderTitle').innerText = `Atur Direct Link (${slot.label})`;
 
@@ -2511,25 +2672,27 @@
 
             const randomToggle = document.getElementById('dlRandomToggle');
             const randomDesc = document.getElementById('dlRandomStatusDesc');
-            const isRandomEffective = links.length > 1 && slot.random === true;
+            const isRandomEffective = activeCount > 1 && slot.random === true;
 
-            if (links.length <= 1) {
+            if (activeCount <= 1) {
                 randomToggle.checked = false;
                 randomToggle.disabled = true;
-                randomDesc.innerText = links.length === 1
-                    ? "Mode ACAK nonaktif otomatis karena hanya ada 1 link (otomatis menjadi Utama)."
-                    : "Tambahkan minimal 2 link untuk mengaktifkan Mode ACAK.";
+                randomDesc.innerText = activeCount === 1
+                    ? "Mode ACAK nonaktif karena hanya ada 1 link aktif (otomatis menjadi Utama)."
+                    : "Tambahkan minimal 2 link aktif jika ingin mengaktifkan Mode ACAK.";
             } else {
                 randomToggle.disabled = false;
                 randomToggle.checked = slot.random === true;
                 randomDesc.innerText = slot.random === true
-                    ? "Aktif (Default): tombol utama memilih link secara acak dari daftar di bawah."
-                    : "Nonaktif: tombol utama hanya membuka link paling atas sebagai Utama.";
+                    ? "Aktif: tombol utama memilih link aktif secara acak dari daftar di bawah."
+                    : "Nonaktif (Default): tombol utama hanya membuka link paling atas sebagai Utama.";
             }
 
             const countBadge = document.getElementById('dlListCountBadge');
             if (countBadge) {
-                countBadge.innerText = `${links.length} Link`;
+                countBadge.innerText = flaggedCount > 0
+                    ? `${activeCount} Aktif • ${flaggedCount} Diblokir`
+                    : `${links.length} Link`;
             }
 
             const listContainer = document.getElementById('dlLinksListContainer');
@@ -2544,36 +2707,98 @@
             }
 
             links.forEach((item, idx) => {
-                const isPrimary = (idx === 0 && !isRandomEffective);
+                const isFlagged = isDirectLinkFlagged(item);
+                const isOver24h = isFlagged && typeof item.flaggedAt === 'number' && (Date.now() - item.flaggedAt >= 86400000);
+                const displayTime = isFlagged ? formatFlagTimestamp(item.flaggedAt) : '';
+                const pendingToken = getDlFlagPendingToken(slotKey, idx, item);
+                const isPendingFlag = !isFlagged && (pendingDlFlagKey === pendingToken);
+                const isPrimary = !isFlagged && idx === 0 && !isRandomEffective;
+
                 const card = document.createElement('div');
-                card.className = isPrimary ? 'dl-link-card is-primary' : 'dl-link-card';
+                let cardClass = 'dl-link-card';
+                if (isFlagged) {
+                    cardClass += isOver24h ? ' is-flagged-green' : ' is-flagged';
+                } else if (isPrimary) {
+                    cardClass += ' is-primary';
+                }
+                card.className = cardClass;
+
+                const topRow = document.createElement('div');
+                topRow.className = 'dl-item-top-row';
 
                 const openBtn = document.createElement('button');
                 openBtn.type = 'button';
-                openBtn.className = `btn-dl-item-open ${meta.cssClass}`;
+                let openClass = `btn-dl-item-open ${meta.cssClass}`;
+                if (isFlagged) {
+                    openClass += isOver24h ? ' flagged-green' : ' flagged';
+                }
+                openBtn.className = openClass;
+
+                const mainCol = document.createElement('div');
+                mainCol.className = 'dl-item-main-col';
 
                 const titleSpan = document.createElement('span');
                 titleSpan.className = 'dl-item-title';
                 titleSpan.innerText = `${idx + 1}. ${item.label || ('Link ' + (idx + 1))}`;
+                mainCol.appendChild(titleSpan);
+
+                if (isFlagged && displayTime) {
+                    const timeSpan = document.createElement('span');
+                    timeSpan.className = 'dl-item-time';
+                    timeSpan.style.color = isOver24h ? '#059669' : 'var(--danger-red)';
+                    timeSpan.innerText = displayTime;
+                    mainCol.appendChild(timeSpan);
+                }
 
                 const tagSpan = document.createElement('span');
                 tagSpan.className = 'dl-item-tag';
-                tagSpan.innerText = isPrimary ? 'UTAMA' : 'BUKA';
+                if (isFlagged) {
+                    tagSpan.innerText = isOver24h ? 'SIAP BUKA' : 'DIBLOKIR';
+                } else {
+                    tagSpan.innerText = isPrimary ? 'UTAMA' : 'BUKA';
+                }
 
-                openBtn.appendChild(titleSpan);
+                openBtn.appendChild(mainCol);
                 openBtn.appendChild(tagSpan);
                 openBtn.addEventListener('click', () => {
-                    bukaTautanAffiliate(item.url, openBtn);
+                    if (isFlagged) {
+                        tampilkanToast('Link ini diblokir/habis!');
+                    } else {
+                        bukaTautanAffiliate(item.url, openBtn);
+                    }
                 });
+
+                const flagBtn = document.createElement('button');
+                flagBtn.type = 'button';
+                flagBtn.className = isFlagged ? 'btn-dl-flag active' : (isPendingFlag ? 'btn-dl-flag pending' : 'btn-dl-flag');
+                flagBtn.title = isFlagged ? 'Buka Blokir Link' : 'Blokir Link (Tap 2x)';
+                flagBtn.innerText = '✖';
+                flagBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleDirectLinkFlag(idx);
+                });
+
+                topRow.appendChild(openBtn);
+                topRow.appendChild(flagBtn);
 
                 const actionsRow = document.createElement('div');
                 actionsRow.className = 'dl-item-actions';
+
+                const btnTop = document.createElement('button');
+                btnTop.type = 'button';
+                btnTop.className = 'editor-btn editor-btn-top';
+                btnTop.innerText = 'TOP';
+                if (isFlagged || isPrimary) {
+                    btnTop.disabled = true;
+                    btnTop.style.opacity = '0.35';
+                }
+                btnTop.addEventListener('click', () => setDirectLinkTop(idx));
 
                 const btnUp = document.createElement('button');
                 btnUp.type = 'button';
                 btnUp.className = 'editor-btn';
                 btnUp.innerText = 'Naik';
-                if (idx === 0) {
+                if (isFlagged || idx === 0) {
                     btnUp.disabled = true;
                     btnUp.style.opacity = '0.35';
                 }
@@ -2583,7 +2808,8 @@
                 btnDown.type = 'button';
                 btnDown.className = 'editor-btn';
                 btnDown.innerText = 'Turun';
-                if (idx === links.length - 1) {
+                const nextIsFlagged = (idx + 1 < links.length) && isDirectLinkFlagged(links[idx + 1]);
+                if (isFlagged || idx === links.length - 1 || nextIsFlagged) {
                     btnDown.disabled = true;
                     btnDown.style.opacity = '0.35';
                 }
@@ -2601,12 +2827,13 @@
                 btnDelete.innerText = 'Hapus';
                 btnDelete.addEventListener('click', () => deleteDirectLinkItem(idx));
 
+                actionsRow.appendChild(btnTop);
                 actionsRow.appendChild(btnUp);
                 actionsRow.appendChild(btnDown);
                 actionsRow.appendChild(btnEdit);
                 actionsRow.appendChild(btnDelete);
 
-                card.appendChild(openBtn);
+                card.appendChild(topRow);
                 card.appendChild(actionsRow);
                 listContainer.appendChild(card);
             });
@@ -2624,12 +2851,87 @@
         window.toggleDirectLinkRandomMode = function(isChecked) {
             const slotKey = activeDirectLinkModalSlot;
             if (!slotKey || !directLinkConfig[slotKey]) return;
-            if ((directLinkConfig[slotKey].links || []).length <= 1) {
+            const activeCount = (directLinkConfig[slotKey].links || []).filter(item => !isDirectLinkFlagged(item)).length;
+            if (activeCount <= 1) {
+                directLinkConfig[slotKey].random = false;
                 renderDirectLinkManagerModal(false);
                 return;
             }
             directLinkConfig[slotKey].random = !!isChecked;
             saveDirectLinkSlotToFirebase(slotKey, isChecked ? "Mode ACAK diaktifkan!" : "Mode Utama (link paling atas) diaktifkan!");
+        };
+
+        window.setDirectLinkTop = function(idx) {
+            const slotKey = activeDirectLinkModalSlot;
+            if (!slotKey || !directLinkConfig[slotKey]) return;
+            const list = sortDirectLinksActiveFirst(directLinkConfig[slotKey].links || []);
+            const targetItem = list[idx];
+            if (!targetItem) return;
+
+            if (isDirectLinkFlagged(targetItem)) {
+                return tampilkanToast("Buka blokir terlebih dahulu untuk dijadikan TOP!");
+            }
+
+            pendingDlFlagKey = null;
+            if (pendingDlFlagTimer) { clearTimeout(pendingDlFlagTimer); pendingDlFlagTimer = null; }
+
+            const [moved] = list.splice(idx, 1);
+            list.unshift(moved);
+            directLinkConfig[slotKey].links = list;
+            directLinkConfig[slotKey].random = false;
+            saveDirectLinkSlotToFirebase(slotKey, "Link dijadikan UTAMA di posisi paling atas!");
+        };
+
+        window.toggleDirectLinkFlag = function(idx) {
+            const slotKey = activeDirectLinkModalSlot;
+            if (!slotKey || !directLinkConfig[slotKey]) return;
+            const list = sortDirectLinksActiveFirst(directLinkConfig[slotKey].links || []);
+            const item = list[idx];
+            if (!item) return;
+
+            const isCurrentlyFlagged = isDirectLinkFlagged(item);
+            const pendingToken = getDlFlagPendingToken(slotKey, idx, item);
+
+            if (!isCurrentlyFlagged) {
+                if (pendingDlFlagKey !== pendingToken) {
+                    pendingDlFlagKey = pendingToken;
+                    tampilkanToast("Ketuk tombol silang sekali lagi untuk memblokir!");
+                    renderDirectLinkManagerModal(false);
+
+                    if (pendingDlFlagTimer) clearTimeout(pendingDlFlagTimer);
+                    pendingDlFlagTimer = setTimeout(() => {
+                        pendingDlFlagKey = null;
+                        if (activeDirectLinkModalSlot === slotKey && !document.getElementById('directLinkManagerModal').classList.contains('hidden')) {
+                            renderDirectLinkManagerModal(false);
+                        }
+                    }, 3000);
+                    return;
+                } else {
+                    pendingDlFlagKey = null;
+                    if (pendingDlFlagTimer) { clearTimeout(pendingDlFlagTimer); pendingDlFlagTimer = null; }
+                }
+
+                const [target] = list.splice(idx, 1);
+                target.flaggedAt = Date.now();
+                list.push(target);
+                directLinkConfig[slotKey].links = sortDirectLinksActiveFirst(list);
+                saveDirectLinkSlotToFirebase(slotKey, "Link diblokir & dipindah ke bawah!");
+            } else {
+                pendingDlFlagKey = null;
+                if (pendingDlFlagTimer) { clearTimeout(pendingDlFlagTimer); pendingDlFlagTimer = null; }
+
+                const [target] = list.splice(idx, 1);
+                delete target.flaggedAt;
+                let insertIdx = 0;
+                for (let i = 0; i < list.length; i++) {
+                    if (!isDirectLinkFlagged(list[i])) {
+                        insertIdx = i + 1;
+                    }
+                }
+                list.splice(insertIdx, 0, target);
+                directLinkConfig[slotKey].links = sortDirectLinksActiveFirst(list);
+                saveDirectLinkSlotToFirebase(slotKey, "Blokir link dibuka!");
+            }
         };
 
         window.addDirectLinkItem = function() {
@@ -2642,9 +2944,15 @@
             if (!rawUrl) return tampilkanToast("Tautan tidak boleh kosong!");
             if (!rawUrl.toLowerCase().startsWith('http')) return tampilkanToast("Tautan tidak valid!");
 
-            const list = Array.isArray(directLinkConfig[slotKey].links) ? directLinkConfig[slotKey].links : [];
+            const list = sortDirectLinksActiveFirst(Array.isArray(directLinkConfig[slotKey].links) ? directLinkConfig[slotKey].links : []);
             const rawLabel = labelInput.value.trim() || `Link ${list.length + 1}`;
-            list.push({ label: rawLabel, url: rawUrl });
+            let insertIdx = 0;
+            for (let i = 0; i < list.length; i++) {
+                if (!isDirectLinkFlagged(list[i])) {
+                    insertIdx = i + 1;
+                }
+            }
+            list.splice(insertIdx, 0, { label: rawLabel, url: rawUrl });
             directLinkConfig[slotKey].links = list;
 
             labelInput.value = '';
@@ -2655,13 +2963,15 @@
         window.moveDirectLinkItem = function(idx, delta) {
             const slotKey = activeDirectLinkModalSlot;
             if (!slotKey || !directLinkConfig[slotKey]) return;
-            const list = directLinkConfig[slotKey].links || [];
+            const list = sortDirectLinksActiveFirst(directLinkConfig[slotKey].links || []);
             const targetIdx = idx + delta;
             if (targetIdx < 0 || targetIdx >= list.length) return;
+            if (isDirectLinkFlagged(list[idx]) || isDirectLinkFlagged(list[targetIdx])) return;
 
             const temp = list[idx];
             list[idx] = list[targetIdx];
             list[targetIdx] = temp;
+            directLinkConfig[slotKey].links = list;
             saveDirectLinkSlotToFirebase(slotKey, "Urutan link diperbarui!");
         };
 
@@ -2693,7 +3003,11 @@
                         return tampilkanToast("Tautan tidak valid!");
                     }
                     const newLabel = (res.value1 || "").trim() || `Link ${idx + 1}`;
-                    directLinkConfig[slotKey].links[idx] = { label: newLabel, url: newUrl };
+                    const updatedItem = { label: newLabel, url: newUrl };
+                    if (isDirectLinkFlagged(item)) {
+                        updatedItem.flaggedAt = item.flaggedAt;
+                    }
+                    directLinkConfig[slotKey].links[idx] = updatedItem;
                     saveDirectLinkSlotToFirebase(slotKey, "Link diperbarui!");
                 }
             });
@@ -3903,14 +4217,10 @@
                         
                         if (isFlagged) {
                             let fVal = flagInfo.value;
-                            if (typeof fVal === 'number') {
-                                if (Date.now() - fVal >= 86400000) { isOver24h = true; }
-                                let dt = new Date(fVal);
-                                let days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-                                displayTime = `${days[dt.getDay()]}, ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth()+1).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-                            } else if (typeof fVal === 'string') {
-                                displayTime = fVal;
+                            if (typeof fVal === 'number' && Date.now() - fVal >= 86400000) {
+                                isOver24h = true;
                             }
+                            displayTime = formatFlagTimestamp(fVal);
                         }
                         
                         const prodDiv = document.createElement('div');
@@ -4006,6 +4316,9 @@
                 if (!document.getElementById('editorModal').classList.contains('hidden')) {
                     renderEditorUI();
                 }
+            }
+            if (activeDirectLinkModalSlot && !document.getElementById('directLinkManagerModal').classList.contains('hidden')) {
+                renderDirectLinkManagerModal(false);
             }
         }, 30000);
 
@@ -4185,14 +4498,10 @@
                         
                         if (isFlagged) {
                             let fVal = flagInfo.value;
-                            if (typeof fVal === 'number') {
-                                if (Date.now() - fVal >= 86400000) { isOver24h = true; }
-                                let dt = new Date(fVal);
-                                let days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-                                displayTime = `${days[dt.getDay()]}, ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth()+1).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-                            } else if (typeof fVal === 'string') {
-                                displayTime = fVal;
+                            if (typeof fVal === 'number' && Date.now() - fVal >= 86400000) {
+                                isOver24h = true;
                             }
+                            displayTime = formatFlagTimestamp(fVal);
                         }
                         
                         let titleStyle = isFlagged ? "text-decoration: line-through; color: var(--text-muted);" : "color: var(--text-main);";
