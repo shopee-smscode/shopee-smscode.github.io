@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Generator Identitas & Alamat</title>
+
+    <script>
+        (function initEarlyEmbedAndTheme() {
+            var isEmbed = false;
+            try {
+                isEmbed = (new URLSearchParams(window.location.search).get('embed') === '1') || (window.self !== window.top);
+            } catch (_) {
+                isEmbed = true;
+            }
+            if (isEmbed) document.documentElement.classList.add('embed-mode');
+            try {
+                var savedTheme = localStorage.getItem('shopee_affiliate_theme') || 'light';
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            } catch (_) {}
+        })();
+    </script>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <style>
+        :root {
+            --brand: #ee4d2d;
+            --brand-soft: rgba(238, 77, 45, 0.12);
+            --bg-color: #eef2f6;
+            --card-bg: #ffffff;
+            --surface-muted: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #cbd5e1;
+            --success: #16a34a;
+            --blue: #2563eb;
+            --danger: #ef4444;
+            --danger-dark: #dc2626;
+            --muted-solid: #64748b;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0b1220;
+            --card-bg: #151f32;
+            --surface-muted: #0f172a;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --brand-soft: rgba(238, 77, 45, 0.22);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+            padding-bottom: 24px;
+        }
+
+        /* ================= MODE EMBED (TINGGI TERKUNCI 74px) ================= */
+        html.embed-mode,
+        html.embed-mode body {
+            background: transparent !important;
+            overflow: hidden;
+            display: block;
+            width: 100%;
+            height: 74px;
+        }
+
+        html.embed-mode.modal-open,
+        html.embed-mode.modal-open body {
+            height: 100vh;
+        }
+
+        html.embed-mode .app-container {
+            max-width: 100%;
+            min-height: 0;
+            height: 74px;
+            background: transparent;
+            padding: 0;
+        }
+
+        html.embed-mode .standalone-header { display: none; }
+        html.embed-mode .standalone-wrap { padding: 0; height: 74px; }
+        html.embed-mode.modal-open .app-container { visibility: hidden; }
+
+        /* ================= HEADER STANDALONE ================= */
+        .standalone-header {
+            background: #1e293b;
+            color: #ffffff;
+            height: 44px;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .standalone-header h1 { margin: 0; font-size: 14.5px; font-weight: 800; }
+        .btn-header-text {
+            height: 30px;
+            padding: 0 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .standalone-wrap { padding: 8px; }
+
+        /* ================= PANEL GENERATOR (EXACT 74px) ================= */
+        .bot-address-panel {
+            height: 74px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .top-action-row {
+            height: 42px;
+            display: flex;
+            align-items: stretch;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .btn-generate {
+            flex: 1;
+            min-width: 0;
+            height: 42px;
+            padding: 0 10px;
+            border-radius: 6px;
+            border: none;
+            background-color: var(--muted-solid);
+            color: #ffffff;
+            font-size: 12.5px;
+            font-weight: 900;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            user-select: none;
+        }
+
+        .btn-generate.state-loading { background-color: var(--muted-solid); cursor: not-allowed; }
+        .btn-generate.state-ready { background-color: var(--success); }
+        .btn-generate.state-copied { background-color: var(--blue); }
+
+        .btn-wilayah {
+            flex-shrink: 0;
+            height: 42px;
+            padding: 0 10px;
+            border-radius: 6px;
+            border: 1.5px solid var(--border-color);
+            background: var(--surface-muted);
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-wilayah:active {
+            background: var(--brand-soft);
+            color: var(--brand);
+            border-color: var(--brand);
+        }
+
+        html.embed-mode:not(.edit-mode) .btn-wilayah {
+            display: none;
+        }
+
+        #resultArea {
+            width: 100%;
+            height: 20px;
+            padding: 0 7px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--text-main);
+            background: var(--surface-muted);
+            outline: none;
+            cursor: pointer;
+            font-family: inherit;
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ================= MODAL PENGATURAN WILAYAH (TOMBOL TUTUP MERAH) ================= */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1500;
+            padding: 12px;
+        }
+        .modal.hidden { display: none; }
+
+        .modal-content {
+            background: var(--card-bg);
+            color: var(--text-main);
+            padding: 15px;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 460px;
+            max-height: 88vh;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .modal-header h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--brand); }
+
+        .btn-close-modal {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: none;
+            background: var(--danger);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-close-modal:active { background: var(--danger-dark); }
+
+        .modal-sub-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .modal-sub-text {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .modal-selected-pill {
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 20px;
+            background: var(--brand-soft);
+            color: var(--brand);
+            flex-shrink: 0;
+        }
+
+        .quick-filter-bar { display: flex; gap: 6px; margin-bottom: 10px; }
+        .btn-chip {
+            flex: 1;
+            padding: 7px 6px;
+            border-radius: 7px;
+            border: 1px solid var(--border-color);
+            background: var(--surface-muted);
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-chip:active { background: var(--brand-soft); color: var(--brand); }
+
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .2s; border-radius: 24px; }
+        .slider-knob { position: absolute; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .2s; border-radius: 50%; }
+        .switch input:checked + .slider { background-color: var(--success); }
+        .switch input:checked + .slider .slider-knob { transform: translateX(18px); }
+
+        .btn-save-full {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 9px;
+            border: none;
+            background: var(--brand);
+            color: #ffffff;
+            font-size: 12.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .btn-save-full:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        #toast {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2000;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        #toast.show { display: block; }
+
+        #provinceTogglesContainer::-webkit-scrollbar { width: 5px; }
+        #provinceTogglesContainer::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <div id="toast">Berhasil</div>
+
+    <div class="app-container">
+        <header class="standalone-header">
+            <h1>GENERATOR ALAMAT</h1>
+            <button type="button" class="btn-header-text" id="btnThemeToggle" onclick="toggleTheme()">Gelap</button>
+        </header>
+
+        <div class="standalone-wrap">
+            <div id="botAddressPanel" class="bot-address-panel">
+                <div class="top-action-row">
+                    <button type="button" class="btn-generate state-loading" id="btnGenerate" disabled>MEMUAT DATABASE...</button>
+                    <button type="button" class="btn-wilayah" id="btnWilayahSettings" onclick="openAddressSettingsModal()">Wilayah (...)</button>
+                </div>
+                <input type="text" id="resultArea" readonly placeholder="Menunggu database alamat... (ketuk baris ini untuk salin ulang)">
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PENGATURAN WILAYAH -->
+    <div id="addressSettingsModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Pengaturan Wilayah</h3>
+                <button type="button" class="btn-close-modal" onclick="closeAddressSettingsModal()">✖</button>
+            </div>
+
+            <div class="modal-sub-row">
+                <span class="modal-sub-text">Provinsi aktif (tersinkronisasi semua HP):</span>
+                <span id="modalSelectedProvCount" class="modal-selected-pill">0 / 38</span>
+            </div>
+
+            <div class="quick-filter-bar">
+                <button type="button" class="btn-chip" onclick="quickSelectProvinces('all')">Pilih Semua</button>
+                <button type="button" class="btn-chip" onclick="quickSelectProvinces('jawa')">Pulau Jawa</button>
+                <button type="button" class="btn-chip" onclick="quickSelectProvinces('none')">Reset</button>
+            </div>
+
+            <div id="provinceTogglesContainer" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px;margin-bottom:12px;padding-right:3px;"></div>
+
+            <button type="button" id="btnSaveAddressSettings" class="btn-save-full" onclick="saveAddressSettings()">SIMPAN PENGATURAN</button>
+        </div>
+    </div>
+
+    <script>
+        // ================= EMBED & KOMUNIKASI =================
+        const isEmbedMode = document.documentElement.classList.contains('embed-mode');
+
+        function sendToParent(payload) {
+            if (!isEmbedMode) return;
+            try {
+                if (window.parent && window.parent !== window) window.parent.postMessage(payload, '*');
+            } catch (_) {}
+        }
+
+        function reportEmbedHeight() {
+            if (!isEmbedMode || document.documentElement.classList.contains('modal-open')) return;
+            const panel = document.getElementById('botAddressPanel');
+            if (!panel) return;
+            const h = Math.ceil(panel.getBoundingClientRect().height);
+            if (h > 0) sendToParent({ type: 'GENERATOR_RESIZE', height: h });
+        }
+
+        // ================= TEMA =================
+        function applyTheme(theme) {
+            const safe = theme === 'dark' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', safe);
+            const btn = document.getElementById('btnThemeToggle');
+            if (btn) btn.innerText = safe === 'dark' ? 'Terang' : 'Gelap';
+        }
+
+        function initTheme() {
+            let saved = 'light';
+            try { saved = localStorage.getItem('shopee_affiliate_theme') || 'light'; } catch (_) {}
+            applyTheme(saved);
+        }
+
+        window.toggleTheme = function() {
+            const next = (document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'light' : 'dark';
+            applyTheme(next);
+            try { localStorage.setItem('shopee_affiliate_theme', next); } catch (_) {}
+        };
+        initTheme();
+
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'SET_THEME' && data.theme) applyTheme(data.theme);
+            else if (data.type === 'SET_EDIT_MODE') document.documentElement.classList.toggle('edit-mode', !!data.editMode);
+            else if (data.type === 'OPEN_WILAYAH_MODAL') openAddressSettingsModal();
+        });
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'shopee_affiliate_theme' && e.newValue) applyTheme(e.newValue);
+        });
+
+        if (isEmbedMode) {
+            const panelEl = document.getElementById('botAddressPanel');
+            if (panelEl && typeof ResizeObserver === 'function') {
+                new ResizeObserver(() => reportEmbedHeight()).observe(panelEl);
+            }
+            window.addEventListener('load', () => {
+                sendToParent({ type: 'GENERATOR_READY' });
+                reportEmbedHeight();
+            });
+            sendToParent({ type: 'GENERATOR_READY' });
+            setTimeout(reportEmbedHeight, 40);
+        }
+
+        // ================= UTILITAS =================
+        let toastTimer = null;
+        function tampilkanToast(pesan) {
+            if (isEmbedMode) {
+                sendToParent({ type: 'GENERATOR_TOAST', message: pesan });
+                return;
+            }
+            const t = document.getElementById('toast');
+            t.innerText = pesan;
+            t.className = 'show';
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { t.className = ''; }, 2200);
+        }
+
+        function salinTeksAkurat(teks) {
+            if (!teks) return false;
+            let ok = false;
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = teks;
+                ta.setAttribute('readonly', '');
+                ta.style.cssText = 'position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;border:none;';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                ta.setSelectionRange(0, teks.length);
+                ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                window.getSelection().removeAllRanges();
+            } catch (_) { ok = false; }
+            if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(teks).catch(() => {});
+                ok = true;
+            }
+            return ok;
+        }
+
+        // ================= FIREBASE =================
+        const firebaseConfig = {
+            apiKey: "AIzaSyD8oux4DDAE8xB5EaQpnlhosUkK3HVlWL0",
+            authDomain: "catatanku-app-ce60b.firebaseapp.com",
+            databaseURL: "https://catatanku-app-ce60b-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "catatanku-app-ce60b",
+            storageBucket: "catatanku-app-ce60b.firebasestorage.app",
+            messagingSenderId: "291744292263",
+            appId: "1:291744292263:web:ab8d32ba52bc19cbffea82"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // ================= FILTER WILAYAH & GENERATOR ALAMAT (VALIDASI KETAT) =================
+        const ALL_PROVINCES_LIST = [
+            "ACEH", "SUMATERA UTARA", "SUMATERA BARAT", "RIAU", "JAMBI", "SUMATERA SELATAN", "BENGKULU", "LAMPUNG", "KEPULAUAN BANGKA BELITUNG", "KEPULAUAN RIAU",
+            "JAKARTA", "JAWA BARAT", "JAWA TENGAH", "YOGYAKARTA", "JAWA TIMUR", "BANTEN",
+            "BALI", "NUSA TENGGARA BARAT", "NUSA TENGGARA TIMUR",
+            "KALIMANTAN BARAT", "KALIMANTAN TENGAH", "KALIMANTAN SELATAN", "KALIMANTAN TIMUR", "KALIMANTAN UTARA",
+            "SULAWESI UTARA", "SULAWESI TENGAH", "SULAWESI SELATAN", "SULAWESI TENGGARA", "GORONTALO", "SULAWESI BARAT",
+            "MALUKU", "MALUKU UTARA", "PAPUA", "PAPUA BARAT", "PAPUA SELATAN", "PAPUA TENGAH", "PAPUA PEGUNUNGAN", "PAPUA BARAT DAYA"
+        ];
+        const ALL_PROVINCES_SET = new Set(ALL_PROVINCES_LIST);
+
+        const DEFAULT_PROVINCES = ["BANTEN", "JAKARTA", "JAWA BARAT", "JAWA TENGAH", "YOGYAKARTA", "JAWA TIMUR"];
+        const BASE_API_URL = 'https://ibnux.github.io/data-indonesia';
+
+        const btnGenerate = document.getElementById('btnGenerate');
+        const btnWilayah = document.getElementById('btnWilayahSettings');
+        const resultArea = document.getElementById('resultArea');
+
+        let activeProvinces = [];
+        let activeProvincesSet = new Set();
+        let isProvincesLoadedFromFirebase = false;
+        let dbNames = null;
+        let lastGeneratedProvince = null;
+        let copiedColorTimer = null;
+
+        let cachedAllProvinces = null;
+        const cachedKabupatenMap = {};
+        const cachedKecamatanMap = {};
+        let preparedWilayahQueue = [];
+        let isPreloadingWilayah = false;
+        let needsPreloadRestart = false;
+        let isGenerating = false;
+        let wilayahConfigVersion = 0;
+
+        function setButtonVisual(state, text) {
+            btnGenerate.className = `btn-generate state-${state}`;
+            btnGenerate.innerText = text;
+            btnGenerate.disabled = (state === 'loading');
+        }
+
+        function normalizeProvinceName(name) {
+            if (!name) return "";
+            let n = String(name)
+                .toUpperCase()
+                .replace(/\./g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            n = n.replace(/^(PROVINSI|PROV|DAERAH KHUSUS IBUKOTA|DAERAH ISTIMEWA|D K I|DKI|D I|DI|NANGGROE)\s+/i, '').trim();
+            n = n.replace(/^SUMATRA\b/, 'SUMATERA');
+            n = n.replace(/^KEP\s+/, 'KEPULAUAN ');
+
+            if (n === 'JAKARTA' || n === 'DKI JAKARTA' || n === 'JAKARTA RAYA') return 'JAKARTA';
+            if (n === 'YOGYAKARTA' || n === 'DI YOGYAKARTA' || n === 'JOGJA' || n === 'JOGJAKARTA' || n === 'YOGYA') return 'YOGYAKARTA';
+            if (n === 'BANGKA BELITUNG' || n === 'KEPULAUAN BANGKA BELITUNG' || n === 'BABEL') return 'KEPULAUAN BANGKA BELITUNG';
+            if (n === 'KEPULAUAN RIAU' || n === 'KEPRI') return 'KEPULAUAN RIAU';
+            if (n === 'ACEH' || n === 'ACEH DARUSSALAM' || n === 'NAD') return 'ACEH';
+            if (n === 'NTB') return 'NUSA TENGGARA BARAT';
+            if (n === 'NTT') return 'NUSA TENGGARA TIMUR';
+
+            return n;
+        }
+
+        function parseProvincesFromFirebase(rawVal) {
+            let rawItems = [];
+            if (Array.isArray(rawVal)) {
+                rawItems = rawVal;
+            } else if (rawVal && typeof rawVal === 'object') {
+                const entries = Object.entries(rawVal);
+                const hasBooleanValues = entries.some(([, v]) => typeof v === 'boolean');
+                if (hasBooleanValues) {
+                    rawItems = entries.filter(([, v]) => v === true).map(([k]) => k);
+                } else {
+                    rawItems = entries.map(([, v]) => v);
+                }
+            }
+
+            const dedup = new Set();
+            rawItems.forEach(item => {
+                if (typeof item !== 'string') return;
+                const norm = normalizeProvinceName(item);
+                if (norm && ALL_PROVINCES_SET.has(norm)) {
+                    dedup.add(norm);
+                }
+            });
+            return Array.from(dedup);
+        }
+
+        function applyActiveProvinces(list) {
+            const clean = Array.from(new Set(
+                (Array.isArray(list) ? list : [])
+                    .map(p => normalizeProvinceName(p))
+                    .filter(p => ALL_PROVINCES_SET.has(p))
+            ));
+
+            activeProvinces = clean;
+            activeProvincesSet = new Set(clean);
+            wilayahConfigVersion++;
+
+            // Buang semua antrean wilayah lama yang sudah tidak valid/beda versi
+            preparedWilayahQueue = preparedWilayahQueue.filter(item =>
+                item && item.configVersion === wilayahConfigVersion && activeProvincesSet.has(item.provRaw)
+            );
+
+            // Jika alamat yang tampil di layar berasal dari provinsi yang baru dinonaktifkan, langsung bersihkan
+            if (lastGeneratedProvince && !activeProvincesSet.has(lastGeneratedProvince)) {
+                resultArea.value = "";
+                lastGeneratedProvince = null;
+                resultArea.placeholder = "Filter wilayah diperbarui. Ketuk tombol di atas.";
+            }
+
+            updateActiveProvBadge();
+        }
+
+        function isProvinceAllowed(provName, allowedSet = activeProvincesSet) {
+            const normProv = normalizeProvinceName(provName);
+            if (!normProv || !allowedSet || allowedSet.size === 0) return false;
+            return allowedSet.has(normProv);
+        }
+
+        function ekstrakProvinsiDariAlamat(alamatStr) {
+            if (!alamatStr) return "";
+            const parts = String(alamatStr).split(',').map(s => s.trim()).filter(Boolean);
+            if (parts.length === 0) return "";
+            const lastPart = parts[parts.length - 1];
+            if (/^08\d{7,12}$/.test(lastPart) && parts.length >= 2) {
+                return normalizeProvinceName(parts[parts.length - 2]);
+            }
+            return normalizeProvinceName(lastPart);
+        }
+
+        function updateActiveProvBadge() {
+            if (btnWilayah) {
+                btnWilayah.innerText = isProvincesLoadedFromFirebase
+                    ? `Wilayah (${activeProvinces.length})`
+                    : 'Wilayah (...)';
+            }
+        }
+
+        function updateModalSelectedCount() {
+            const el = document.getElementById('modalSelectedProvCount');
+            if (!el) return;
+            let checked = 0;
+            ALL_PROVINCES_LIST.forEach(prov => {
+                const cb = document.getElementById(`toggle_prov_${prov.replace(/\s/g, '_')}`);
+                if (cb && cb.checked) checked++;
+            });
+            el.innerText = `${checked} / ${ALL_PROVINCES_LIST.length}`;
+        }
+
+        function updateGenerateButtonState(preserveCopiedState = false) {
+            if (!dbNames || !isProvincesLoadedFromFirebase) {
+                setButtonVisual('loading', 'MEMUAT DATABASE...');
+                return;
+            }
+            if (activeProvincesSet.size === 0) {
+                setButtonVisual('loading', 'PILIH WILAYAH DULU');
+                return;
+            }
+            if (isGenerating) {
+                setButtonVisual('loading', 'MEMPROSES...');
+                return;
+            }
+            if (preparedWilayahQueue.length === 0 && isPreloadingWilayah) {
+                setButtonVisual('loading', 'MENYIAPKAN WILAYAH...');
+                return;
+            }
+            if (preserveCopiedState && btnGenerate.classList.contains('state-copied')) {
+                btnGenerate.disabled = false;
+                return;
+            }
+            setButtonVisual('ready', 'BUAT & SALIN ALAMAT');
+            if (!resultArea.value) {
+                resultArea.placeholder = "Alamat tersalin tampil di sini (ketuk untuk salin ulang)";
+            }
+        }
+
+        const activeProvincesRef = db.ref('shopee_affiliate/active_provinces');
+
+        activeProvincesRef.on('value', snap => {
+            if (snap.exists()) {
+                const parsed = parseProvincesFromFirebase(snap.val());
+                isProvincesLoadedFromFirebase = true;
+                applyActiveProvinces(parsed);
+            } else {
+                isProvincesLoadedFromFirebase = true;
+                applyActiveProvinces(DEFAULT_PROVINCES);
+            }
+
+            if (!document.getElementById('addressSettingsModal').classList.contains('hidden')) {
+                ALL_PROVINCES_LIST.forEach(prov => {
+                    const cb = document.getElementById(`toggle_prov_${prov.replace(/\s/g, '_')}`);
+                    if (cb) cb.checked = activeProvincesSet.has(prov);
+                });
+                updateModalSelectedCount();
+            }
+
+            updateGenerateButtonState(false);
+            preloadWilayahQueue();
+        });
+
+        window.openAddressSettingsModal = function() {
+            if (isEmbedMode) {
+                document.documentElement.classList.add('modal-open');
+                sendToParent({ type: 'GENERATOR_MODAL_STATE', open: true });
+            }
+            document.getElementById('addressSettingsModal').classList.remove('hidden');
+            const container = document.getElementById('provinceTogglesContainer');
+            container.innerHTML = '';
+
+            ALL_PROVINCES_LIST.forEach(prov => {
+                const isChecked = activeProvincesSet.has(prov);
+                const id = `toggle_prov_${prov.replace(/\s/g, '_')}`;
+                const div = document.createElement('div');
+                div.style.cssText = 'display:flex;align-items:center;justify-content:space-between;background:var(--surface-muted);padding:8px 11px;border-radius:8px;border:1.5px solid var(--border-color);';
+                div.innerHTML = `
+                    <span style="font-size:12px;font-weight:700;color:var(--text-main);">${prov}</span>
+                    <label class="switch">
+                        <input type="checkbox" id="${id}" ${isChecked ? 'checked' : ''} onchange="updateModalSelectedCount()">
+                        <span class="slider"><span class="slider-knob"></span></span>
+                    </label>
+                `;
+                container.appendChild(div);
+            });
+            updateModalSelectedCount();
+        };
+
+        window.quickSelectProvinces = function(mode) {
+            ALL_PROVINCES_LIST.forEach(prov => {
+                const cb = document.getElementById(`toggle_prov_${prov.replace(/\s/g, '_')}`);
+                if (!cb) return;
+                if (mode === 'all') cb.checked = true;
+                else if (mode === 'none') cb.checked = false;
+                else if (mode === 'jawa') cb.checked = DEFAULT_PROVINCES.includes(prov);
+            });
+            updateModalSelectedCount();
+        };
+
+        window.closeAddressSettingsModal = function() {
+            document.getElementById('addressSettingsModal').classList.add('hidden');
+            if (isEmbedMode) {
+                document.documentElement.classList.remove('modal-open');
+                sendToParent({ type: 'GENERATOR_MODAL_STATE', open: false });
+                setTimeout(reportEmbedHeight, 40);
+            }
+        };
+
+        window.saveAddressSettings = function() {
+            const newActive = [];
+            ALL_PROVINCES_LIST.forEach(prov => {
+                const cb = document.getElementById(`toggle_prov_${prov.replace(/\s/g, '_')}`);
+                if (cb && cb.checked) newActive.push(normalizeProvinceName(prov));
+            });
+
+            if (newActive.length === 0) return tampilkanToast("Minimal sisakan 1 provinsi aktif!");
+
+            const btnSave = document.getElementById('btnSaveAddressSettings');
+            const origText = btnSave.innerText;
+            btnSave.innerText = "Menyimpan...";
+            btnSave.disabled = true;
+
+            applyActiveProvinces(newActive);
+            updateGenerateButtonState(false);
+            preloadWilayahQueue();
+
+            activeProvincesRef.set(newActive).then(() => {
+                closeAddressSettingsModal();
+                tampilkanToast(`Tersimpan (${newActive.length} provinsi aktif)!`);
+            }).catch(() => tampilkanToast("Gagal menyimpan ke server."))
+            .finally(() => {
+                btnSave.innerText = origText;
+                btnSave.disabled = false;
+            });
+        };
+
+        db.ref('shopee_affiliate/address_db').on('value', snap => {
+            if (snap.exists()) {
+                dbNames = snap.val();
+                preloadWilayahQueue();
+            } else {
+                dbNames = null;
+                setButtonVisual('loading', 'DATABASE ALAMAT KOSONG');
+                resultArea.placeholder = "Data alamat belum dimasukkan ke Firebase.";
+            }
+        });
+
+        function getRandomItem(array) {
+            if (!array || array.length === 0) return "";
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+        function toTitleCase(str) {
+            return String(str).replace(/\w\S*/g, txt => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
+        }
+
+        function generateName() {
+            const isMale = Math.random() < 0.5;
+            const poolFirst = isMale ? (dbNames.maleFirst || ["Budi"]) : (dbNames.femaleFirst || ["Siti"]);
+            const poolLast = isMale ? (dbNames.maleLast || ["Santoso"]) : (dbNames.femaleLast || ["Aminah"]);
+            const firstName = getRandomItem(poolFirst);
+            let lastName = getRandomItem(poolLast);
+            let guard = 0;
+            while (firstName === lastName && poolLast.length > 1 && guard < 10) {
+                lastName = getRandomItem(poolLast);
+                guard++;
+            }
+            return `${firstName} ${lastName}`;
+        }
+
+        function generateRandomPhone08() {
+            const prefixes = [
+                "0811", "0812", "0813", "0814", "0815", "0816", "0817", "0818", "0819",
+                "0821", "0822", "0823", "0851", "0852", "0853", "0855", "0856", "0857", "0858",
+                "0877", "0878", "0881", "0882", "0883", "0884", "0885", "0886", "0887", "0888", "0889",
+                "0895", "0896", "0897", "0898", "0899"
+            ];
+            const prefix = getRandomItem(prefixes);
+            const len = Math.floor(Math.random() * 2) + 7;
+            let suffix = "";
+            for (let i = 0; i < len; i++) suffix += Math.floor(Math.random() * 10);
+            return `${prefix}${suffix}`;
+        }
+
+        async function fetchSingleValidWilayah(expectedVersion, allowedSetSnapshot) {
+            if (!allowedSetSnapshot || allowedSetSnapshot.size === 0) return null;
+
+            if (!cachedAllProvinces) {
+                const resProv = await fetch(`${BASE_API_URL}/provinsi.json`);
+                if (!resProv.ok) throw new Error("Gagal mengambil daftar provinsi");
+                cachedAllProvinces = await resProv.json();
+            }
+
+            if (expectedVersion !== wilayahConfigVersion) return null;
+
+            const validPool = cachedAllProvinces.filter(p => {
+                const norm = normalizeProvinceName(p && p.nama);
+                return norm && allowedSetSnapshot.has(norm) && activeProvincesSet.has(norm);
+            });
+            if (validPool.length === 0) {
+                throw new Error("Tidak ada provinsi aktif yang tersedia pada sumber data wilayah.");
+            }
+
+            const randomProv = getRandomItem(validPool);
+            const normProv = normalizeProvinceName(randomProv.nama);
+            if (expectedVersion !== wilayahConfigVersion || !isProvinceAllowed(normProv, activeProvincesSet)) {
+                return null;
+            }
+
+            if (!cachedKabupatenMap[randomProv.id]) {
+                const resKota = await fetch(`${BASE_API_URL}/kabupaten/${randomProv.id}.json`);
+                if (!resKota.ok) throw new Error("Gagal mengambil kota/kabupaten");
+                cachedKabupatenMap[randomProv.id] = await resKota.json();
+            }
+            if (expectedVersion !== wilayahConfigVersion || !isProvinceAllowed(normProv, activeProvincesSet)) {
+                return null;
+            }
+
+            const listKota = cachedKabupatenMap[randomProv.id];
+            if (!Array.isArray(listKota) || listKota.length === 0) return null;
+            const randomKota = getRandomItem(listKota);
+
+            if (!cachedKecamatanMap[randomKota.id]) {
+                const resKec = await fetch(`${BASE_API_URL}/kecamatan/${randomKota.id}.json`);
+                if (!resKec.ok) throw new Error("Gagal mengambil kecamatan");
+                cachedKecamatanMap[randomKota.id] = await resKec.json();
+            }
+            if (expectedVersion !== wilayahConfigVersion || !isProvinceAllowed(normProv, activeProvincesSet)) {
+                return null;
+            }
+
+            const listKec = cachedKecamatanMap[randomKota.id];
+            if (!Array.isArray(listKec) || listKec.length === 0) return null;
+            const randomKec = getRandomItem(listKec);
+
+            const kotaBersih = String(randomKota.nama || '').replace(/^(KAB\.|KOTA|KABUPATEN)\s+/i, '').trim();
+            return {
+                configVersion: expectedVersion,
+                provRaw: normProv,
+                provFinal: toTitleCase(normProv),
+                kotaFinal: toTitleCase(kotaBersih),
+                kecFinal: toTitleCase(randomKec.nama)
+            };
+        }
+
+        async function preloadWilayahQueue() {
+            if (!isProvincesLoadedFromFirebase || !dbNames || activeProvincesSet.size === 0) return;
+            if (isPreloadingWilayah) {
+                needsPreloadRestart = true;
+                return;
+            }
+            isPreloadingWilayah = true;
+            needsPreloadRestart = false;
+            updateGenerateButtonState(true);
+
+            try {
+                while (preparedWilayahQueue.length < 5) {
+                    const ver = wilayahConfigVersion;
+                    const snapSet = new Set(activeProvincesSet);
+                    const item = await fetchSingleValidWilayah(ver, snapSet);
+
+                    if (ver !== wilayahConfigVersion) {
+                        needsPreloadRestart = true;
+                        break;
+                    }
+                    if (item && item.configVersion === wilayahConfigVersion && activeProvincesSet.has(item.provRaw)) {
+                        preparedWilayahQueue.push(item);
+                        updateGenerateButtonState(true);
+                    } else {
+                        break;
+                    }
+                }
+            } catch (_) {
+            } finally {
+                isPreloadingWilayah = false;
+                if (needsPreloadRestart) {
+                    needsPreloadRestart = false;
+                    setTimeout(preloadWilayahQueue, 25);
+                } else {
+                    updateGenerateButtonState(true);
+                }
+            }
+        }
+
+        function ambilWilayahSiapPakai(expectedVersion) {
+            while (preparedWilayahQueue.length > 0) {
+                const item = preparedWilayahQueue.shift();
+                if (item && item.configVersion === expectedVersion && activeProvincesSet.has(item.provRaw)) {
+                    return item;
+                }
+            }
+            return null;
+        }
+
+        function rakitStringAlamat(wilayah) {
+            const namaLengkap = generateName();
+            const namaJalan = getRandomItem(dbNames.daftarJalan || ["Jl. Sudirman"]);
+            let nomorRumah = Math.floor(Math.random() * 100) + 1;
+            if (Math.random() > 0.7) nomorRumah += ["A", "B", "C"][Math.floor(Math.random() * 3)];
+            const namaGang = Math.random() > 0.5 ? `, ${getRandomItem(dbNames.daftarGang || ["Gg. 1"])}` : "";
+            const patokan = getRandomItem(dbNames.daftarPatokan || ["Depan SPBU"]);
+            const nomorTelepon = generateRandomPhone08();
+            return `${namaLengkap}, ${namaJalan} No. ${nomorRumah}${namaGang}, ${patokan}, ${wilayah.kecFinal}, ${wilayah.kotaFinal}, ${wilayah.provFinal}, ${nomorTelepon}`;
+        }
+
+        function triggerCopiedVisual() {
+            if (copiedColorTimer) clearTimeout(copiedColorTimer);
+            setButtonVisual('copied', 'ALAMAT DISALIN');
+            copiedColorTimer = setTimeout(() => {
+                copiedColorTimer = null;
+                updateGenerateButtonState(false);
+            }, 4000);
+        }
+
+        async function generateCompleteData() {
+            if (isGenerating) return;
+            if (!dbNames || !isProvincesLoadedFromFirebase) return tampilkanToast("Menunggu Firebase...");
+            if (activeProvincesSet.size === 0) return tampilkanToast("Tidak ada provinsi aktif! Atur Wilayah dulu.");
+
+            isGenerating = true;
+            try {
+                if (copiedColorTimer) { clearTimeout(copiedColorTimer); copiedColorTimer = null; }
+                setButtonVisual('loading', 'MEMPROSES...');
+
+                let wilayahTervalidasi = null;
+                let stringFinal = "";
+                let provTerdeteksi = "";
+                let percobaan = 0;
+
+                while (percobaan < 15) {
+                    percobaan++;
+                    const reqVersion = wilayahConfigVersion;
+                    const reqAllowedSet = new Set(activeProvincesSet);
+                    if (reqAllowedSet.size === 0) throw new Error("Tidak ada provinsi aktif.");
+
+                    let kandidat = ambilWilayahSiapPakai(reqVersion);
+                    if (!kandidat) {
+                        kandidat = await fetchSingleValidWilayah(reqVersion, reqAllowedSet);
+                    }
+                    if (!kandidat) continue;
+
+                    // Pastikan filter tidak berubah di tengah proses fetch
+                    if (reqVersion !== wilayahConfigVersion) {
+                        preparedWilayahQueue = [];
+                        continue;
+                    }
+
+                    if (!activeProvincesSet.has(kandidat.provRaw)) {
+                        preparedWilayahQueue = [];
+                        continue;
+                    }
+
+                    const hasil = rakitStringAlamat(kandidat);
+                    const provCheck = ekstrakProvinsiDariAlamat(hasil);
+
+                    // Validasi akhir ketat sebelum dipakai
+                    if (
+                        reqVersion === wilayahConfigVersion &&
+                        provCheck &&
+                        provCheck === kandidat.provRaw &&
+                        activeProvincesSet.has(provCheck)
+                    ) {
+                        wilayahTervalidasi = kandidat;
+                        stringFinal = hasil;
+                        provTerdeteksi = provCheck;
+                        break;
+                    }
+                }
+
+                if (!wilayahTervalidasi || !stringFinal || !activeProvincesSet.has(provTerdeteksi)) {
+                    throw new Error("Gagal mendapatkan wilayah sesuai filter provinsi aktif.");
+                }
+
+                lastGeneratedProvince = provTerdeteksi;
+                resultArea.value = stringFinal;
+                salinTeksAkurat(stringFinal);
+                triggerCopiedVisual();
+                tampilkanToast(`Alamat Disalin (${toTitleCase(provTerdeteksi)})`);
+                preloadWilayahQueue();
+            } catch (_) {
+                resultArea.value = "Gagal mengambil wilayah sesuai filter aktif. Coba lagi.";
+                lastGeneratedProvince = null;
+                isGenerating = false;
+                updateGenerateButtonState(false);
+                tampilkanToast("Gagal memproses alamat");
+                return;
+            }
+            isGenerating = false;
+            updateGenerateButtonState(true);
+        }
+
+        btnGenerate.addEventListener('click', generateCompleteData);
+
+        resultArea.addEventListener('click', () => {
+            const teksLayar = resultArea.value;
+            if (teksLayar && !teksLayar.startsWith("Gagal mengambil")) {
+                const provSaatIni = ekstrakProvinsiDariAlamat(teksLayar);
+                if (!provSaatIni || !activeProvincesSet.has(provSaatIni)) {
+                    resultArea.value = "";
+                    lastGeneratedProvince = null;
+                    generateCompleteData();
+                    return;
+                }
+                salinTeksAkurat(teksLayar);
+                triggerCopiedVisual();
+                tampilkanToast("Alamat di layar disalin ulang!");
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LINK MANAGER</title>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="stylesheet" href="namadandirectlink.css">
+</head>
+<body>
+
+    <div id="toast">Berhasil</div>
+
+    <!-- SIDE SCROLL THUMB (DI BAWAH HEADER) -->
+    <div id="sideScrollThumb" class="side-scroll-thumb" title="Geser ke atas atau bawah"></div>
+
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="shopee-header">
+            <div class="header-left-actions">
+                <button type="button" class="btn-header-db" onclick="openDatabasePickerModal()" title="Pilih Database">Database</button>
+            </div>
+            <div class="header-brand">
+                <h1 id="appTitleHeader">LINK MANAGER</h1>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="btn-header-text" id="btnThemeToggle" onclick="toggleTheme()">Gelap</button>
+                <button type="button" class="btn-header-text" onclick="openAdminFeatureModal()">Admin</button>
+            </div>
+        </header>
+
+        <!-- SECTION UTAMA -->
+        <section class="section-card">
+            <!-- 1. GENERATOR ALAMAT TERPISAH (generatoralamat.html) -->
+            <div id="addressEmbedSlot" class="address-embed-slot">
+                <iframe
+                    id="addressGeneratorFrame"
+                    class="address-embed-frame"
+                    src="generatoralamat.html?embed=1"
+                    title="Generator Identitas & Alamat"
+                    scrolling="no"
+                    allow="clipboard-write; clipboard-read"
+                ></iframe>
+            </div>
+
+            <!-- 2. BARIS 1: DIRECT LINK 1 & 2 -->
+            <div class="direct-link-row">
+                <div class="direct-link-btn-box slot-1">
+                    <button type="button" class="btn-direct-link-main" id="btnDirectLink1" onclick="bukaDirectLinkSlot('slot1', this)">
+                        <span id="labelDirectLink1">Direct Link 1</span>
+                    </button>
+                    <button type="button" class="btn-direct-link-inner-edit" onclick="event.stopPropagation(); gantiDirectLinkSlot('slot1')">Atur</button>
+                </div>
+                <div class="direct-link-btn-box slot-2">
+                    <button type="button" class="btn-direct-link-main" id="btnDirectLink2" onclick="bukaDirectLinkSlot('slot2', this)">
+                        <span id="labelDirectLink2">Direct Link 2</span>
+                    </button>
+                    <button type="button" class="btn-direct-link-inner-edit" onclick="event.stopPropagation(); gantiDirectLinkSlot('slot2')">Atur</button>
+                </div>
+            </div>
+
+            <!-- BARIS 2: DIRECT LINK 3 & 4 -->
+            <div class="direct-link-row">
+                <div class="direct-link-btn-box slot-3">
+                    <button type="button" class="btn-direct-link-main" id="btnDirectLink3" onclick="bukaDirectLinkSlot('slot3', this)">
+                        <span id="labelDirectLink3">Direct Link 3</span>
+                    </button>
+                    <button type="button" class="btn-direct-link-inner-edit" onclick="event.stopPropagation(); gantiDirectLinkSlot('slot3')">Atur</button>
+                </div>
+                <div class="direct-link-btn-box slot-4">
+                    <button type="button" class="btn-direct-link-main" id="btnDirectLink4" onclick="bukaDirectLinkSlot('slot4', this)">
+                        <span id="labelDirectLink4">Direct Link 4</span>
+                    </button>
+                    <button type="button" class="btn-direct-link-inner-edit" onclick="event.stopPropagation(); gantiDirectLinkSlot('slot4')">Atur</button>
+                </div>
+            </div>
+
+            <!-- BARIS 3: DIRECT LINK 5 & 6 -->
+            <div class="direct-link-row">
+                <div class="direct-link-btn-box slot-5">
+                    <button type="button" class="btn-direct-link-main" id="btnDirectLink5" onclick="bukaDirectLinkSlot('slot5', this)">
+                        <span id="labelDirectLink5">Direct Link 5</span>
+                    </button>
+                    <button type="button" class="btn-direct-link-inner-edit" onclick="event.stopPropagation(); gantiDirectLinkSlot('slot5')">Atur</button>
+                </div>
+                <div class="direct-link-btn-box slot-6">
+                    <button type="button" class="btn-direct-link-main" id="btnDirectLink6" onclick="bukaDirectLinkSlot('slot6', this)">
+                        <span id="labelDirectLink6">Direct Link 6</span>
+                    </button>
+                    <button type="button" class="btn-direct-link-inner-edit" onclick="event.stopPropagation(); gantiDirectLinkSlot('slot6')">Atur</button>
+                </div>
+            </div>
+
+            <!-- 3. BARIS 3 TOMBOL SEJAJAR SEUKURAN DIRECT LINK: TAMBAH TOKO | KELOLA | TAMBAH PRODUK -->
+            <div class="action-triple-row">
+                <button type="button" class="btn-triple-action btn-triple-add-store" onclick="openQuickAddStoreModal()">+ Toko</button>
+                <button type="button" class="btn-triple-action btn-triple-kelola" onclick="openEditorModal(0)">Kelola</button>
+                <button type="button" class="btn-triple-action btn-triple-add-prod" onclick="openQuickAddProductModal()">+ Produk</button>
+            </div>
+
+            <div id="status" class="loading">Memuat produk dari Firebase...</div>
+
+            <!-- 4. GRID 4 KOLOM TOKO SEJAJAR -->
+            <div class="scroll-wrapper">
+                <ul class="note-list" id="productList"></ul>
+            </div>
+        </section>
+    </div>
+
+    <!-- MODAL TAMBAH 1 PRODUK CEPAT (NOMOR BERURUT & MERATA PADA PRODUK AKTIF) -->
+    <div id="quickAddProductModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 410px;">
+            <div class="modal-header">
+                <h3>Tambah Produk Otomatis</h3>
+                <button type="button" class="btn-close-modal" onclick="closeQuickAddProductModal()">✖</button>
+            </div>
+
+            <div id="quickAddAutoHint" class="quick-add-info"></div>
+
+            <div style="margin-bottom: 10px;">
+                <label class="modal-field-label" for="quickProdStoreSelect">Toko Tujuan</label>
+                <select id="quickProdStoreSelect" class="input-modern"></select>
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label class="modal-field-label" for="quickProdNameInput">Nama Produk (Otomatis Lanjut Nomor)</label>
+                <input type="text" id="quickProdNameInput" class="input-modern" placeholder="Contoh: 08" autocomplete="off">
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label class="modal-field-label" for="quickProdLinkInput">Tautan Produk</label>
+                <div class="input-paste-row">
+                    <input type="text" id="quickProdLinkInput" class="input-modern" placeholder="Tempel tautan produk di sini..." autocomplete="off">
+                    <button type="button" class="btn-paste-inline" onclick="tempelDariClipboard('quickProdLinkInput')">Tempel</button>
+                </div>
+            </div>
+
+            <div class="modal-actions-row">
+                <button type="button" class="btn-modal-cancel" onclick="closeQuickAddProductModal()">Batal</button>
+                <button type="button" id="btnQuickAddProdSubmit" class="btn-modal-confirm" onclick="submitQuickAddProduct()">Tambah Produk</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ATUR MULTI-DIRECT LINK -->
+    <div id="directLinkManagerModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="dlModalHeaderTitle">Atur Direct Link</h3>
+                <button type="button" class="btn-close-modal" onclick="closeDirectLinkManagerModal()">✖</button>
+            </div>
+
+            <div class="modal-scroll-col">
+                <div class="compact-setting-card">
+                    <div>
+                        <label class="modal-field-label" for="dlModalSlotLabel">Nama Label Tombol</label>
+                        <div class="inline-save-row">
+                            <input type="text" id="dlModalSlotLabel" class="input-modern" placeholder="Masukkan nama tombol..." autocomplete="off">
+                            <button type="button" class="btn-save-inline" onclick="saveDirectLinkSlotLabel()">Simpan</button>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px dashed var(--border-color);">
+                        <div style="min-width:0;flex:1;">
+                            <div style="font-size:12px;font-weight:800;">Mode ACAK</div>
+                            <div id="dlRandomStatusDesc" style="font-size:10.5px;color:var(--text-muted);margin-top:2px;line-height:1.3;">
+                                Nonaktif (Default): tombol utama membuka link paling atas.
+                            </div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="dlRandomToggle" onchange="toggleDirectLinkRandomMode(this.checked)">
+                            <span class="slider"><span class="slider-knob"></span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="button" id="btnToggleAddDlForm" class="btn-add-collapse" onclick="toggleAddDlForm()">+ Tambah Link</button>
+
+                <div id="dlAddLinkBox" class="collapsible-form-card hidden">
+                    <div>
+                        <label class="modal-field-label" for="dlNewLinkLabel">Nama Link (Opsional)</label>
+                        <input type="text" id="dlNewLinkLabel" class="input-modern" placeholder="Contoh: Rp 100 / Cadangan..." autocomplete="off">
+                    </div>
+                    <div>
+                        <label class="modal-field-label" for="dlNewLinkUrl">Tautan Tujuan</label>
+                        <div class="input-paste-row">
+                            <input type="text" id="dlNewLinkUrl" class="input-modern" placeholder="Tempel tautan di sini..." autocomplete="off">
+                            <button type="button" class="btn-paste-inline" onclick="tempelDariClipboard('dlNewLinkUrl')">Tempel</button>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                        <button type="button" class="btn-modal-cancel" style="padding:8px;" onclick="toggleAddDlForm(false)">Batal</button>
+                        <button type="button" class="btn-modal-confirm" style="padding:8px;background:var(--success-green);" onclick="addDirectLinkItem()">Simpan Link</button>
+                    </div>
+                </div>
+
+                <div class="list-meta-header">
+                    <span class="list-meta-title">Daftar Link</span>
+                    <span id="dlListCountBadge" class="list-meta-pill">0 Link</span>
+                </div>
+
+                <div id="dlLinksListContainer" style="display:flex;flex-direction:column;gap:7px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PILIH DATABASE (USER) -->
+    <div id="dbPickerModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 410px; max-height: 82vh;">
+            <div class="modal-header">
+                <h3>Pilih Database</h3>
+                <button type="button" class="btn-close-modal" onclick="closeDatabasePickerModal()">✖</button>
+            </div>
+
+            <div class="picker-banner">
+                <div style="min-width:0;flex:1;">
+                    <div style="font-size:10px;font-weight:700;text-transform:uppercase;opacity:0.9;">Sedang Digunakan</div>
+                    <div id="pickerActiveDbName" style="font-size:14px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Default Utama</div>
+                </div>
+                <div id="pickerDbCountBadge" style="font-size:11px;font-weight:800;padding:4px 9px;border-radius:20px;background:rgba(255,255,255,0.22);flex-shrink:0;">1 Database</div>
+            </div>
+
+            <input type="text" id="pickerDbSearchInput" class="input-modern" placeholder="Cari nama database..." style="padding:8px 10px;font-size:12px;margin-bottom:9px;display:none;" oninput="renderDatabasePickerList()">
+            <div id="dbPickerListContainer" class="modal-scroll-col" style="gap:7px;"></div>
+        </div>
+    </div>
+
+    <!-- MODAL PANEL ADMIN DATABASE (SESI PERSISTEN) -->
+    <div id="adminFeatureModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 430px;">
+            <div class="modal-header">
+                <h3>Panel Admin Database</h3>
+                <button type="button" class="btn-close-modal" onclick="closeAdminFeatureModal()">✖</button>
+            </div>
+
+            <div id="adminLoginForm">
+                <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;">
+                    Masukkan sandi admin untuk mengelola database:
+                </div>
+                <div style="display:flex;gap:6px;margin-bottom:11px;">
+                    <input type="password" id="adminPasswordInput" class="input-modern" placeholder="Masukkan Sandi..." autocomplete="off">
+                    <button type="button" id="btnToggleAdminPass" class="editor-btn" style="padding:0 12px;flex-shrink:0;" onclick="toggleAdminPassVisibility()">Lihat</button>
+                </div>
+                <button type="button" class="btn-main-large btn-generate" onclick="verifyAdminPassword()">MASUK ADMIN</button>
+            </div>
+
+            <div id="adminPanelContent" class="modal-scroll-col" style="display:none;">
+                <div class="admin-active-banner">
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-size:10px;font-weight:800;color:var(--shopee-orange);text-transform:uppercase;">Database Aktif</div>
+                        <div id="adminActiveDbName" style="font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">Default Utama</div>
+                        <div id="adminActiveDbId" style="font-size:10px;color:var(--text-muted);font-family:monospace;margin-top:1px;">ID: products_db</div>
+                    </div>
+                    <button type="button" class="btn-admin-logout" onclick="logoutAdminPanel()">Keluar Admin</button>
+                </div>
+
+                <button type="button" id="btnToggleAddDbForm" class="btn-add-collapse" onclick="toggleAddDbForm()">+ Tambah / Hubungkan Database</button>
+
+                <div id="adminAddDbCard" class="collapsible-form-card hidden">
+                    <div>
+                        <label class="modal-field-label" for="newDbNameInput">Nama Database</label>
+                        <input type="text" id="newDbNameInput" class="input-modern" placeholder="Contoh: Database Cadangan" autocomplete="off">
+                    </div>
+                    <div>
+                        <label class="modal-field-label" for="newDbIdInput">ID Database (Opsional)</label>
+                        <input type="text" id="newDbIdInput" class="input-modern" placeholder="Kosongkan untuk ID otomatis..." autocomplete="off">
+                        <div style="font-size:10px;color:var(--text-muted);margin-top:3px;">
+                            Hanya huruf, angka, tanda hubung (-), atau garis bawah (_).
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                        <button type="button" class="btn-modal-cancel" style="padding:8px;" onclick="toggleAddDbForm(false)">Batal</button>
+                        <button type="button" id="btnSaveNewDb" class="btn-modal-confirm" style="padding:8px;background:var(--success-green);" onclick="addDatabase()">Simpan Database</button>
+                    </div>
+                </div>
+
+                <div class="list-meta-header">
+                    <span class="list-meta-title">Daftar Database</span>
+                    <span id="adminDbCountBadge" class="list-meta-pill">1 Database</span>
+                </div>
+
+                <input type="text" id="adminDbSearchInput" class="input-modern" placeholder="Cari nama atau ID database..." style="padding:8px 10px;font-size:12px;display:none;" oninput="renderDatabaseList()">
+
+                <div id="databaseListContainer" style="display:flex;flex-direction:column;gap:7px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KELOLA DATABASE PRODUK (PILIHAN TOKO DI BAWAH, RATA TENGAH DI ATAS + TAMBAH PRODUK) -->
+    <div id="editorModal" class="modal hidden">
+        <div class="modal-content" style="height: 86vh;">
+            <div class="modal-header">
+                <h3>Kelola Database Produk</h3>
+                <button type="button" class="btn-close-modal" onclick="closeEditorModal()">✖</button>
+            </div>
+
+            <div id="editorBody" style="display:flex;flex-direction:column;flex:1;min-height:0;"></div>
+
+            <div class="editor-footer">
+                <div class="editor-tabs-bar">
+                    <div id="editorStoreTabs" class="editor-tabs-scroll"></div>
+                    <button type="button" class="btn-ed-add-store" onclick="addStore()">+ Toko</button>
+                </div>
+                <button type="button" id="btnEditorAddProd" class="btn-add-prod-full" onclick="addProduct(currentEditorStoreIdx)">+ Tambah Produk</button>
+                <button type="button" id="btnSaveEditorData" class="btn-main-large btn-generate" onclick="saveEditorData()">SIMPAN & SINKRONKAN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KUSTOM SERBAGUNA -->
+    <div id="customActionModal" class="modal modal-top hidden">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3 id="customModalTitle">Konfirmasi</h3>
+                <button type="button" class="btn-close-modal" onclick="closeCustomModal(null)">✖</button>
+            </div>
+            <div id="customModalDesc" style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;line-height:1.45;display:none;"></div>
+
+            <div id="customModalField1Wrap" style="margin-bottom:9px;display:none;">
+                <label id="customModalLabel1" class="modal-field-label" for="customModalInput1"></label>
+                <input id="customModalInput1" class="input-modern" type="text" autocomplete="off">
+            </div>
+
+            <div id="customModalField2Wrap" style="margin-bottom:9px;display:none;">
+                <label id="customModalLabel2" class="modal-field-label" for="customModalInput2"></label>
+                <div class="input-paste-row">
+                    <input id="customModalInput2" class="input-modern" type="text" autocomplete="off">
+                    <button type="button" id="customModalPaste2Btn" class="btn-paste-inline" style="display:none;" onclick="tempelDariClipboard('customModalInput2')">Tempel</button>
+                </div>
+            </div>
+
+            <div id="customModalListWrap" style="max-height:240px;overflow-y:auto;display:none;flex-direction:column;gap:6px;padding-right:2px;"></div>
+
+            <div id="customModalFooter" class="modal-actions-row">
+                <button type="button" class="btn-modal-cancel" onclick="closeCustomModal(null)">Batal</button>
+                <button type="button" id="customModalConfirmBtn" class="btn-modal-confirm" onclick="submitCustomModal()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="namadandirectlink.js"></script>
+</body>
+</html>
