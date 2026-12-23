@@ -118,58 +118,6 @@ initTheme();
     setTimeout(syncThumbFromPage, 100);
 })();
 
-// ================= TEMPEL DARI CLIPBOARD =================
-window.tempelDariClipboard = async function(inputId) {
-    const inputEl = document.getElementById(inputId);
-    if (!inputEl) return;
-
-    if (window.AndroidClipboard && typeof window.AndroidClipboard.getText === 'function') {
-        try {
-            const nativeText = String(window.AndroidClipboard.getText() || '').trim();
-            if (nativeText) {
-                inputEl.value = nativeText;
-                inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-                inputEl.focus();
-                tampilkanToast("Tautan berhasil ditempel!");
-                return;
-            }
-        } catch (_) {}
-    }
-
-    if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
-        try {
-            const clipText = await navigator.clipboard.readText();
-            const cleaned = String(clipText || '').trim();
-            if (!cleaned) {
-                inputEl.focus();
-                tampilkanToast("Clipboard kosong!");
-                return;
-            }
-            inputEl.value = cleaned;
-            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-            inputEl.focus();
-            tampilkanToast("Tautan berhasil ditempel!");
-            return;
-        } catch (_) {}
-    }
-
-    try {
-        const prevVal = inputEl.value;
-        inputEl.focus();
-        inputEl.select();
-        const ok = document.execCommand('paste');
-        if (ok && inputEl.value && inputEl.value !== prevVal) {
-            inputEl.value = inputEl.value.trim();
-            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
-            tampilkanToast("Tautan berhasil ditempel!");
-            return;
-        }
-    } catch (_) {}
-
-    inputEl.focus();
-    tampilkanToast("Ketuk ikon papan klip di keyboard untuk menempel.");
-};
-
 // ================= MODAL KUSTOM =================
 let customModalCallback = null;
 
@@ -183,7 +131,6 @@ function openCustomModal(options = {}) {
     const f2Wrap = document.getElementById('customModalField2Wrap');
     const f2Label = document.getElementById('customModalLabel2');
     const f2Input = document.getElementById('customModalInput2');
-    const f2PasteBtn = document.getElementById('customModalPaste2Btn');
     const listWrap = document.getElementById('customModalListWrap');
     const footer = document.getElementById('customModalFooter');
     const confirmBtn = document.getElementById('customModalConfirmBtn');
@@ -214,11 +161,9 @@ function openCustomModal(options = {}) {
         f2Input.type = options.field2.type || 'text';
         f2Input.placeholder = options.field2.placeholder || '';
         f2Input.value = options.field2.value !== undefined ? options.field2.value : '';
-        if (f2PasteBtn) f2PasteBtn.style.display = options.field2.showPaste ? 'inline-block' : 'none';
     } else {
         f2Wrap.style.display = 'none';
         f2Input.value = '';
-        if (f2PasteBtn) f2PasteBtn.style.display = 'none';
     }
 
     if (Array.isArray(options.listItems)) {
@@ -609,7 +554,6 @@ let activeDirectLinkModalSlot = null;
 let pendingDlFlagKey = null;
 let pendingDlFlagTimer = null;
 
-// Resolusi status flag Direct Link: cek flag inline + sinkron silang ke flag produk (legacy & URL produk aktif)
 function resolveDirectLinkFlag(item) {
     if (!item || typeof item !== 'object') {
         return { isFlagged: true, source: 'invalid', value: true, keysToClear: [] };
@@ -625,7 +569,6 @@ function resolveDirectLinkFlag(item) {
         return { isFlagged: true, source: 'invalid', value: true, keysToClear: [] };
     }
 
-    // Cek kecocokan URL terhadap node flag produk khusus DB aktif maupun global (key legacy)
     const legacyKeys = getLegacyLinkKeyVariants(rawUrl);
     for (let i = 0; i < legacyKeys.length; i++) {
         const k = legacyKeys[i];
@@ -637,7 +580,6 @@ function resolveDirectLinkFlag(item) {
         }
     }
 
-    // Cek kecocokan URL terhadap produk yang sedang ter-flag di daftar toko database aktif
     const normUrl = normalizeUrlForCompare(rawUrl);
     if (normUrl && flaggedProductUrlMap.has(normUrl)) {
         const matched = flaggedProductUrlMap.get(normUrl);
@@ -675,7 +617,6 @@ function normalizeDirectLinkSlot(raw, fallbackLabel) {
                 label: (item.label && String(item.label).trim()) ? String(item.label).trim() : `Link ${idx + 1}`,
                 url: String(item.url).trim()
             };
-            // Pertahankan seluruh penanda flag/nonaktif inline agar tidak pernah hilang saat normalisasi
             const inline = isObjectFlaggedInline(item);
             if (inline.flagged) {
                 obj.flaggedAt = inline.value;
@@ -724,7 +665,6 @@ function cacheDirectLinkSlotLocal(slotKey) {
 function saveDirectLinkSlotToFirebase(slotKey, toastMsg) {
     const slot = directLinkConfig[slotKey];
     if (!slot) return;
-    // Simpan hanya flag inline (flaggedAt) agar jika flag produk di toko dibuka nanti, link Direct Link ikut pulih otomatis
     const cleanLinks = sortDirectLinksActiveFirst(
         (slot.links || [])
             .filter(item => item && item.url && String(item.url).trim())
@@ -797,7 +737,6 @@ directLinksRef.on('value', snap => {
 });
 
 window.bukaDirectLinkSlot = function(slotKey, btnElement = null) {
-    // Cegah pembukaan link dari cache localStorage usang sebelum sinkronisasi Firebase selesai (saat online)
     if (navigator.onLine && (!isDirectLinksLoaded || !isGlobalFlagsLoaded || !isNodeFlagsLoaded)) {
         tampilkanToast("Menyinkronkan status link terbaru...");
         return;
@@ -824,7 +763,6 @@ window.bukaDirectLinkSlot = function(slotKey, btnElement = null) {
         chosen = activeLinks[Math.floor(Math.random() * activeLinks.length)];
     }
 
-    // Validasi akhir tepat sebelum tautan dibuka
     if (!chosen || resolveDirectLinkFlag(chosen).isFlagged) {
         return tampilkanToast("Link terpilih sedang diblokir, coba lagi.");
     }
@@ -1111,7 +1049,6 @@ window.toggleDirectLinkFlag = function(idx) {
         pendingDlFlagKey = null;
         if (pendingDlFlagTimer) { clearTimeout(pendingDlFlagTimer); pendingDlFlagTimer = null; }
 
-        // Jika sumber flag berasal dari flag produk (URL sama), bersihkan flag produk terkait agar konsisten terbuka
         if (flagInfo.source === 'product_flag' && Array.isArray(flagInfo.keysToClear) && flagInfo.keysToClear.length > 0) {
             const updates = {};
             flagInfo.keysToClear.forEach(k => { if (k) updates[k] = null; });
@@ -1176,7 +1113,7 @@ window.editDirectLinkItem = function(idx) {
     openCustomModal({
         title: "Edit Direct Link",
         field1: { label: "Nama Link", placeholder: "Masukkan nama link...", value: item.label || `Link ${idx + 1}` },
-        field2: { label: "Tautan Tujuan", placeholder: "Tempel tautan di sini...", value: item.url || "", showPaste: true },
+        field2: { label: "Tautan Tujuan", placeholder: "Masukkan tautan di sini...", value: item.url || "" },
         confirmText: "Simpan",
         onResult: (res) => {
             if (!res || !res.confirmed) return;
@@ -2524,7 +2461,6 @@ function renderEditorUI(highlightPIdx = -1) {
             const isOver24h = isFlagged && isFlagOver24h(flagInfo.value);
             const displayTime = isFlagged ? formatFlagTimestamp(flagInfo.value) : '';
 
-            // Pembeda warna background kartu sesuai CSS: aktif, dicentang, diblokir, atau siap buka (>24 jam)
             let stateClass = 'state-active';
             let badge = '';
             if (isFlagged) {
@@ -2649,7 +2585,7 @@ window.addProduct = function(sIdx) {
     openCustomModal({
         title: `Tambah Produk (${store.name})`,
         field1: { label: "Nama Produk", placeholder: "Contoh: Sepatu Pria - Rp 50.000", value: "" },
-        field2: { label: "Tautan Produk", placeholder: "Tempel tautan produk di sini...", value: "", showPaste: true },
+        field2: { label: "Tautan Produk", placeholder: "Masukkan tautan produk di sini...", value: "" },
         confirmText: "Tambah Produk",
         onResult: (res) => {
             if (!res || !res.confirmed) return;
@@ -2695,7 +2631,7 @@ window.editProduct = function(sIdx, pIdx) {
     openCustomModal({
         title: "Edit Produk",
         field1: { label: "Nama Produk", value: prod.nama },
-        field2: { label: "Tautan Produk", value: prod.link, showPaste: true },
+        field2: { label: "Tautan Produk", value: prod.link },
         confirmText: "Simpan",
         onResult: (res) => {
             if (!res || !res.confirmed) return;

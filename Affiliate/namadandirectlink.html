@@ -41,7 +41,7 @@
                     src="generatoralamat.html?embed=1"
                     title="Generator Identitas & Alamat"
                     scrolling="no"
-                    allow="clipboard-write; clipboard-read"
+                    allow="clipboard-write"
                 ></iframe>
             </div>
 
@@ -131,10 +131,7 @@
 
             <div style="margin-bottom: 10px;">
                 <label class="modal-field-label" for="quickProdLinkInput">Tautan Produk</label>
-                <div class="input-paste-row">
-                    <input type="text" id="quickProdLinkInput" class="input-modern" placeholder="Tempel tautan produk di sini..." autocomplete="off">
-                    <button type="button" class="btn-paste-inline" onclick="tempelDariClipboard('quickProdLinkInput')">Tempel</button>
-                </div>
+                <input type="text" id="quickProdLinkInput" class="input-modern" placeholder="Masukkan tautan produk di sini..." autocomplete="off">
             </div>
 
             <div class="modal-actions-row">
@@ -184,10 +181,7 @@
                     </div>
                     <div>
                         <label class="modal-field-label" for="dlNewLinkUrl">Tautan Tujuan</label>
-                        <div class="input-paste-row">
-                            <input type="text" id="dlNewLinkUrl" class="input-modern" placeholder="Tempel tautan di sini..." autocomplete="off">
-                            <button type="button" class="btn-paste-inline" onclick="tempelDariClipboard('dlNewLinkUrl')">Tempel</button>
-                        </div>
+                        <input type="text" id="dlNewLinkUrl" class="input-modern" placeholder="Masukkan tautan di sini..." autocomplete="off">
                     </div>
                     <div style="display:flex;gap:6px;">
                         <button type="button" class="btn-modal-cancel" style="padding:8px;" onclick="toggleAddDlForm(false)">Batal</button>
@@ -324,10 +318,7 @@
 
             <div id="customModalField2Wrap" style="margin-bottom:9px;display:none;">
                 <label id="customModalLabel2" class="modal-field-label" for="customModalInput2"></label>
-                <div class="input-paste-row">
-                    <input id="customModalInput2" class="input-modern" type="text" autocomplete="off">
-                    <button type="button" id="customModalPaste2Btn" class="btn-paste-inline" style="display:none;" onclick="tempelDariClipboard('customModalInput2')">Tempel</button>
-                </div>
+                <input id="customModalInput2" class="input-modern" type="text" autocomplete="off">
             </div>
 
             <div id="customModalListWrap" style="max-height:240px;overflow-y:auto;display:none;flex-direction:column;gap:6px;padding-right:2px;"></div>

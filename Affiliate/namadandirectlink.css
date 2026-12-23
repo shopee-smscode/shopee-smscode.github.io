@@ -699,26 +699,6 @@ body {
 }
 .input-modern:focus { border-color: var(--shopee-orange); }
 
-.input-paste-row {
-    display: flex;
-    align-items: stretch;
-    gap: 6px;
-    width: 100%;
-}
-.input-paste-row .input-modern { flex: 1; min-width: 0; }
-
-.btn-paste-inline {
-    padding: 0 12px;
-    border-radius: 9px;
-    border: none;
-    background: var(--action-blue);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-
 .modal-field-label {
     display: block;
     font-size: 11px;
