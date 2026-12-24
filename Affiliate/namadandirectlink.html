@@ -1,12 +1,25 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="preload-init">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>LINK MANAGER</title>
 
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="preconnect" href="https://catatanku-app-ce60b-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+
+    <script>
+        (function initEarlyTheme() {
+            try {
+                var savedTheme = localStorage.getItem('shopee_affiliate_theme') || 'light';
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            } catch (_) {}
+        })();
+    </script>
+
+    <!-- SDK Firebase online dengan defer agar tidak menahan render & fetch REST awal -->
+    <script defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
     <link rel="stylesheet" href="namadandirectlink.css">
 </head>
 <body>
@@ -100,7 +113,7 @@
                 <button type="button" class="btn-triple-action btn-triple-add-prod" onclick="openQuickAddProductModal()">+ Produk</button>
             </div>
 
-            <div id="status" class="loading">Memuat produk dari Firebase...</div>
+            <div id="status" class="loading">Memuat produk terbaru...</div>
 
             <!-- 4. GRID 4 KOLOM TOKO SEJAJAR -->
             <div class="scroll-wrapper">
@@ -330,6 +343,7 @@
         </div>
     </div>
 
+    <!-- Dieksekusi segera setelah DOM siap untuk langsung menarik data REST API secara paralel -->
     <script src="namadandirectlink.js"></script>
 </body>
 </html>

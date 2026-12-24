@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Generator Identitas & Alamat</title>
 
+    <link rel="preconnect" href="https://catatanku-app-ce60b-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
+    <link rel="preconnect" href="https://ibnux.github.io" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+
     <script>
         (function initEarlyEmbedAndTheme() {
             var isEmbed = false;
@@ -21,8 +25,9 @@
         })();
     </script>
 
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <!-- SDK Firebase online dengan defer agar tidak menahan render & fetch REST awal -->
+    <script defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
 
     <style>
         :root {
@@ -129,7 +134,7 @@
 
         .standalone-wrap { padding: 8px; }
 
-        /* ================= PANEL GENERATOR (EXACT 74px) ================= */
+        /* ================= PANEL GENERATOR (EXACT 74px, KOORDINAT TERKUNCI) ================= */
         .bot-address-panel {
             height: 74px;
             background: var(--card-bg);
@@ -173,10 +178,15 @@
         .btn-generate.state-ready { background-color: var(--success); }
         .btn-generate.state-copied { background-color: var(--blue); }
 
+        /* SELALU TAMPIL & LEBAR TERKUNCI AGAR KOORDINAT BOT TIDAK PERNAH BERGESER */
         .btn-wilayah {
+            display: flex;
+            align-items: center;
+            justify-content: center;
             flex-shrink: 0;
+            width: 96px;
             height: 42px;
-            padding: 0 10px;
+            padding: 0 4px;
             border-radius: 6px;
             border: 1.5px solid var(--border-color);
             background: var(--surface-muted);
@@ -185,15 +195,14 @@
             font-weight: 800;
             cursor: pointer;
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            user-select: none;
         }
         .btn-wilayah:active {
             background: var(--brand-soft);
             color: var(--brand);
             border-color: var(--brand);
-        }
-
-        html.embed-mode:not(.edit-mode) .btn-wilayah {
-            display: none;
         }
 
         #resultArea {
@@ -442,7 +451,6 @@
             const data = event.data;
             if (!data || typeof data !== 'object') return;
             if (data.type === 'SET_THEME' && data.theme) applyTheme(data.theme);
-            else if (data.type === 'SET_EDIT_MODE') document.documentElement.classList.toggle('edit-mode', !!data.editMode);
             else if (data.type === 'OPEN_WILAYAH_MODAL') openAddressSettingsModal();
         });
 
@@ -500,20 +508,47 @@
             return ok;
         }
 
-        // ================= FIREBASE =================
+        function safeJsonParse(raw, fallback) {
+            if (!raw) return fallback;
+            try { return JSON.parse(raw); } catch (_) { return fallback; }
+        }
+
+        function safeLocalSet(key, val) {
+            try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+        }
+
+        async function fetchJsonFresh(url, timeoutMs = 8000) {
+            const controller = typeof AbortController === 'function' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+            try {
+                const res = await fetch(url, {
+                    cache: 'no-store',
+                    signal: controller ? controller.signal : undefined
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
+        }
+
+        // ================= KONFIGURASI FIREBASE & CACHE DATA STATIS =================
+        const RTDB_BASE = "https://catatanku-app-ce60b-default-rtdb.asia-southeast1.firebasedatabase.app";
         const firebaseConfig = {
             apiKey: "AIzaSyD8oux4DDAE8xB5EaQpnlhosUkK3HVlWL0",
             authDomain: "catatanku-app-ce60b.firebaseapp.com",
-            databaseURL: "https://catatanku-app-ce60b-default-rtdb.asia-southeast1.firebasedatabase.app",
+            databaseURL: RTDB_BASE,
             projectId: "catatanku-app-ce60b",
             storageBucket: "catatanku-app-ce60b.firebasestorage.app",
             messagingSenderId: "291744292263",
             appId: "1:291744292263:web:ab8d32ba52bc19cbffea82"
         };
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
 
-        // ================= FILTER WILAYAH & GENERATOR ALAMAT (VALIDASI KETAT) =================
+        const CACHE_ADDRESS_DB_KEY = 'lm_cache_address_db_v1';
+        const CACHE_PROV_LIST_KEY = 'lm_cache_ibnux_prov_v1';
+        const CACHE_KAB_MAP_KEY = 'lm_cache_ibnux_kab_v1';
+        const CACHE_KEC_MAP_KEY = 'lm_cache_ibnux_kec_v1';
+
         const ALL_PROVINCES_LIST = [
             "ACEH", "SUMATERA UTARA", "SUMATERA BARAT", "RIAU", "JAMBI", "SUMATERA SELATAN", "BENGKULU", "LAMPUNG", "KEPULAUAN BANGKA BELITUNG", "KEPULAUAN RIAU",
             "JAKARTA", "JAWA BARAT", "JAWA TENGAH", "YOGYAKARTA", "JAWA TIMUR", "BANTEN",
@@ -531,21 +566,67 @@
         const btnWilayah = document.getElementById('btnWilayahSettings');
         const resultArea = document.getElementById('resultArea');
 
+        let db = null;
+        let activeProvincesRef = null;
+        let isFirebaseRealtimeStarted = false;
+
         let activeProvinces = [];
         let activeProvincesSet = new Set();
-        let isProvincesLoadedFromFirebase = false;
+        let isProvincesLoadedFromServer = false;
+        let hasUserModifiedProvinces = false;
+
+        // Data statis nama & wilayah langsung baca dari localStorage bila sudah pernah dibuka
         let dbNames = null;
+        try {
+            const cachedNames = safeJsonParse(localStorage.getItem(CACHE_ADDRESS_DB_KEY), null);
+            if (cachedNames && typeof cachedNames === 'object') dbNames = cachedNames;
+        } catch (_) {}
+
+        let cachedAllProvinces = null;
+        try {
+            const cachedProv = safeJsonParse(localStorage.getItem(CACHE_PROV_LIST_KEY), null);
+            if (Array.isArray(cachedProv) && cachedProv.length > 0) cachedAllProvinces = cachedProv;
+        } catch (_) {}
+
+        const cachedKabupatenMap = {};
+        const cachedKecamatanMap = {};
+        try {
+            const savedKab = safeJsonParse(localStorage.getItem(CACHE_KAB_MAP_KEY), null);
+            if (savedKab && typeof savedKab === 'object') Object.assign(cachedKabupatenMap, savedKab);
+            const savedKec = safeJsonParse(localStorage.getItem(CACHE_KEC_MAP_KEY), null);
+            if (savedKec && typeof savedKec === 'object') Object.assign(cachedKecamatanMap, savedKec);
+        } catch (_) {}
+
+        let inflightProvFetch = null;
+        const inflightKabFetch = {};
+        const inflightKecFetch = {};
+        let persistRegionCacheTimer = null;
+
         let lastGeneratedProvince = null;
         let copiedColorTimer = null;
 
-        let cachedAllProvinces = null;
-        const cachedKabupatenMap = {};
-        const cachedKecamatanMap = {};
         let preparedWilayahQueue = [];
         let isPreloadingWilayah = false;
         let needsPreloadRestart = false;
         let isGenerating = false;
         let wilayahConfigVersion = 0;
+
+        function schedulePersistRegionCache() {
+            if (persistRegionCacheTimer) return;
+            persistRegionCacheTimer = setTimeout(() => {
+                persistRegionCacheTimer = null;
+                if (Array.isArray(cachedAllProvinces) && cachedAllProvinces.length > 0) {
+                    safeLocalSet(CACHE_PROV_LIST_KEY, cachedAllProvinces);
+                }
+                safeLocalSet(CACHE_KAB_MAP_KEY, cachedKabupatenMap);
+                // Batasi ukuran cache kecamatan agar tetap ringan di localStorage
+                const kecKeys = Object.keys(cachedKecamatanMap);
+                if (kecKeys.length > 160) {
+                    kecKeys.slice(0, kecKeys.length - 160).forEach(k => delete cachedKecamatanMap[k]);
+                }
+                safeLocalSet(CACHE_KEC_MAP_KEY, cachedKecamatanMap);
+            }, 350);
+        }
 
         function setButtonVisual(state, text) {
             btnGenerate.className = `btn-generate state-${state}`;
@@ -601,23 +682,36 @@
             return Array.from(dedup);
         }
 
-        function applyActiveProvinces(list) {
+        function isSameProvinceSet(cleanList, currentSet) {
+            if (!Array.isArray(cleanList) || cleanList.length !== currentSet.size) return false;
+            for (let i = 0; i < cleanList.length; i++) {
+                if (!currentSet.has(cleanList[i])) return false;
+            }
+            return true;
+        }
+
+        function applyActiveProvinces(list, forceReset = false) {
             const clean = Array.from(new Set(
                 (Array.isArray(list) ? list : [])
                     .map(p => normalizeProvinceName(p))
                     .filter(p => ALL_PROVINCES_SET.has(p))
             ));
 
+            // Jika daftar provinsi dari WebSocket sama persis dengan hasil REST awal, pertahankan antrean agar tidak reset ulang
+            if (!forceReset && isProvincesLoadedFromServer && isSameProvinceSet(clean, activeProvincesSet)) {
+                updateActiveProvBadge();
+                return false;
+            }
+
             activeProvinces = clean;
             activeProvincesSet = new Set(clean);
+            isProvincesLoadedFromServer = true;
             wilayahConfigVersion++;
 
-            // Buang semua antrean wilayah lama yang sudah tidak valid/beda versi
             preparedWilayahQueue = preparedWilayahQueue.filter(item =>
                 item && item.configVersion === wilayahConfigVersion && activeProvincesSet.has(item.provRaw)
             );
 
-            // Jika alamat yang tampil di layar berasal dari provinsi yang baru dinonaktifkan, langsung bersihkan
             if (lastGeneratedProvince && !activeProvincesSet.has(lastGeneratedProvince)) {
                 resultArea.value = "";
                 lastGeneratedProvince = null;
@@ -625,6 +719,7 @@
             }
 
             updateActiveProvBadge();
+            return true;
         }
 
         function isProvinceAllowed(provName, allowedSet = activeProvincesSet) {
@@ -646,7 +741,7 @@
 
         function updateActiveProvBadge() {
             if (btnWilayah) {
-                btnWilayah.innerText = isProvincesLoadedFromFirebase
+                btnWilayah.innerText = isProvincesLoadedFromServer
                     ? `Wilayah (${activeProvinces.length})`
                     : 'Wilayah (...)';
             }
@@ -664,7 +759,7 @@
         }
 
         function updateGenerateButtonState(preserveCopiedState = false) {
-            if (!dbNames || !isProvincesLoadedFromFirebase) {
+            if (!dbNames || !isProvincesLoadedFromServer) {
                 setButtonVisual('loading', 'MEMUAT DATABASE...');
                 return;
             }
@@ -690,17 +785,13 @@
             }
         }
 
-        const activeProvincesRef = db.ref('shopee_affiliate/active_provinces');
+        function handleIncomingProvincesData(rawVal, fromRest = false) {
+            if (fromRest && hasUserModifiedProvinces) return;
+            const parsed = (rawVal !== null && rawVal !== undefined)
+                ? parseProvincesFromFirebase(rawVal)
+                : DEFAULT_PROVINCES;
 
-        activeProvincesRef.on('value', snap => {
-            if (snap.exists()) {
-                const parsed = parseProvincesFromFirebase(snap.val());
-                isProvincesLoadedFromFirebase = true;
-                applyActiveProvinces(parsed);
-            } else {
-                isProvincesLoadedFromFirebase = true;
-                applyActiveProvinces(DEFAULT_PROVINCES);
-            }
+            const changed = applyActiveProvinces(parsed, false);
 
             if (!document.getElementById('addressSettingsModal').classList.contains('hidden')) {
                 ALL_PROVINCES_LIST.forEach(prov => {
@@ -710,10 +801,135 @@
                 updateModalSelectedCount();
             }
 
-            updateGenerateButtonState(false);
-            preloadWilayahQueue();
-        });
+            updateGenerateButtonState(!changed);
+            if (changed || preparedWilayahQueue.length < 5) {
+                preloadWilayahQueue();
+            }
+        }
 
+        function handleIncomingAddressDb(val) {
+            if (val && typeof val === 'object') {
+                dbNames = val;
+                safeLocalSet(CACHE_ADDRESS_DB_KEY, val);
+                updateGenerateButtonState(true);
+                preloadWilayahQueue();
+            } else if (!dbNames) {
+                setButtonVisual('loading', 'DATABASE ALAMAT KOSONG');
+                resultArea.placeholder = "Data alamat belum dimasukkan ke Firebase.";
+            }
+        }
+
+        // ================= PENGAMBILAN WILAYAH CEPAT + CACHE =================
+        async function ensureAllProvincesLoaded() {
+            if (Array.isArray(cachedAllProvinces) && cachedAllProvinces.length > 0) {
+                return cachedAllProvinces;
+            }
+            if (!inflightProvFetch) {
+                inflightProvFetch = fetch(`${BASE_API_URL}/provinsi.json`)
+                    .then(res => {
+                        if (!res.ok) throw new Error("Gagal mengambil daftar provinsi");
+                        return res.json();
+                    })
+                    .then(data => {
+                        if (Array.isArray(data) && data.length > 0) {
+                            cachedAllProvinces = data;
+                            schedulePersistRegionCache();
+                        }
+                        return cachedAllProvinces;
+                    })
+                    .finally(() => { inflightProvFetch = null; });
+            }
+            return inflightProvFetch;
+        }
+
+        async function ensureKabupatenLoaded(provId) {
+            if (Array.isArray(cachedKabupatenMap[provId]) && cachedKabupatenMap[provId].length > 0) {
+                return cachedKabupatenMap[provId];
+            }
+            if (!inflightKabFetch[provId]) {
+                inflightKabFetch[provId] = fetch(`${BASE_API_URL}/kabupaten/${provId}.json`)
+                    .then(res => {
+                        if (!res.ok) throw new Error("Gagal mengambil kota/kabupaten");
+                        return res.json();
+                    })
+                    .then(data => {
+                        if (Array.isArray(data) && data.length > 0) {
+                            cachedKabupatenMap[provId] = data;
+                            schedulePersistRegionCache();
+                        }
+                        return cachedKabupatenMap[provId];
+                    })
+                    .finally(() => { delete inflightKabFetch[provId]; });
+            }
+            return inflightKabFetch[provId];
+        }
+
+        async function ensureKecamatanLoaded(kotaId) {
+            if (Array.isArray(cachedKecamatanMap[kotaId]) && cachedKecamatanMap[kotaId].length > 0) {
+                return cachedKecamatanMap[kotaId];
+            }
+            if (!inflightKecFetch[kotaId]) {
+                inflightKecFetch[kotaId] = fetch(`${BASE_API_URL}/kecamatan/${kotaId}.json`)
+                    .then(res => {
+                        if (!res.ok) throw new Error("Gagal mengambil kecamatan");
+                        return res.json();
+                    })
+                    .then(data => {
+                        if (Array.isArray(data) && data.length > 0) {
+                            cachedKecamatanMap[kotaId] = data;
+                            schedulePersistRegionCache();
+                        }
+                        return cachedKecamatanMap[kotaId];
+                    })
+                    .finally(() => { delete inflightKecFetch[kotaId]; });
+            }
+            return inflightKecFetch[kotaId];
+        }
+
+        // ================= BOOTSTRAP PARALEL 0ms (REST API + PROVINSI) =================
+        function bootstrapFastLoad() {
+            const pActiveProv = fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/active_provinces.json`)
+                .then(data => handleIncomingProvincesData(data, true))
+                .catch(() => {});
+
+            const pAddressDb = fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/address_db.json`)
+                .then(data => handleIncomingAddressDb(data))
+                .catch(() => {});
+
+            const pProvList = ensureAllProvincesLoaded().catch(() => {});
+
+            Promise.allSettled([pActiveProv, pAddressDb, pProvList]).then(() => {
+                if (isProvincesLoadedFromServer && dbNames && preparedWilayahQueue.length < 5) {
+                    preloadWilayahQueue();
+                }
+            });
+        }
+
+        // ================= SINKRONISASI REAL-TIME FIREBASE SDK (ONLINE) =================
+        function initFirebaseRealtimeSync() {
+            if (isFirebaseRealtimeStarted) return;
+            if (typeof firebase === 'undefined' || typeof firebase.database !== 'function') return;
+            isFirebaseRealtimeStarted = true;
+
+            if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+            db = firebase.database();
+            activeProvincesRef = db.ref('shopee_affiliate/active_provinces');
+
+            activeProvincesRef.on('value', snap => {
+                handleIncomingProvincesData(snap.exists() ? snap.val() : null, false);
+            });
+
+            db.ref('shopee_affiliate/address_db').on('value', snap => {
+                handleIncomingAddressDb(snap.exists() ? snap.val() : null);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initFirebaseRealtimeSync);
+        window.addEventListener('load', initFirebaseRealtimeSync);
+        // Mulai bootstrap REST seketika tanpa menunggu SDK Firebase selesai diunduh
+        bootstrapFastLoad();
+
+        // ================= MODAL PENGATURAN WILAYAH =================
         window.openAddressSettingsModal = function() {
             if (isEmbedMode) {
                 document.documentElement.classList.add('modal-open');
@@ -774,11 +990,20 @@
             btnSave.innerText = "Menyimpan...";
             btnSave.disabled = true;
 
-            applyActiveProvinces(newActive);
+            hasUserModifiedProvinces = true;
+            applyActiveProvinces(newActive, true);
             updateGenerateButtonState(false);
             preloadWilayahQueue();
 
-            activeProvincesRef.set(newActive).then(() => {
+            const saveTask = activeProvincesRef
+                ? activeProvincesRef.set(newActive)
+                : fetch(`${RTDB_BASE}/shopee_affiliate/active_provinces.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newActive)
+                }).then(r => { if (!r.ok) throw new Error('PUT_FAILED'); });
+
+            saveTask.then(() => {
                 closeAddressSettingsModal();
                 tampilkanToast(`Tersimpan (${newActive.length} provinsi aktif)!`);
             }).catch(() => tampilkanToast("Gagal menyimpan ke server."))
@@ -788,17 +1013,7 @@
             });
         };
 
-        db.ref('shopee_affiliate/address_db').on('value', snap => {
-            if (snap.exists()) {
-                dbNames = snap.val();
-                preloadWilayahQueue();
-            } else {
-                dbNames = null;
-                setButtonVisual('loading', 'DATABASE ALAMAT KOSONG');
-                resultArea.placeholder = "Data alamat belum dimasukkan ke Firebase.";
-            }
-        });
-
+        // ================= LOGIKA GENERATOR ALAMAT =================
         function getRandomItem(array) {
             if (!array || array.length === 0) return "";
             return array[Math.floor(Math.random() * array.length)];
@@ -839,15 +1054,10 @@
         async function fetchSingleValidWilayah(expectedVersion, allowedSetSnapshot) {
             if (!allowedSetSnapshot || allowedSetSnapshot.size === 0) return null;
 
-            if (!cachedAllProvinces) {
-                const resProv = await fetch(`${BASE_API_URL}/provinsi.json`);
-                if (!resProv.ok) throw new Error("Gagal mengambil daftar provinsi");
-                cachedAllProvinces = await resProv.json();
-            }
+            const allProv = await ensureAllProvincesLoaded();
+            if (!Array.isArray(allProv) || expectedVersion !== wilayahConfigVersion) return null;
 
-            if (expectedVersion !== wilayahConfigVersion) return null;
-
-            const validPool = cachedAllProvinces.filter(p => {
+            const validPool = allProv.filter(p => {
                 const norm = normalizeProvinceName(p && p.nama);
                 return norm && allowedSetSnapshot.has(norm) && activeProvincesSet.has(norm);
             });
@@ -861,29 +1071,17 @@
                 return null;
             }
 
-            if (!cachedKabupatenMap[randomProv.id]) {
-                const resKota = await fetch(`${BASE_API_URL}/kabupaten/${randomProv.id}.json`);
-                if (!resKota.ok) throw new Error("Gagal mengambil kota/kabupaten");
-                cachedKabupatenMap[randomProv.id] = await resKota.json();
-            }
+            const listKota = await ensureKabupatenLoaded(randomProv.id);
             if (expectedVersion !== wilayahConfigVersion || !isProvinceAllowed(normProv, activeProvincesSet)) {
                 return null;
             }
-
-            const listKota = cachedKabupatenMap[randomProv.id];
             if (!Array.isArray(listKota) || listKota.length === 0) return null;
             const randomKota = getRandomItem(listKota);
 
-            if (!cachedKecamatanMap[randomKota.id]) {
-                const resKec = await fetch(`${BASE_API_URL}/kecamatan/${randomKota.id}.json`);
-                if (!resKec.ok) throw new Error("Gagal mengambil kecamatan");
-                cachedKecamatanMap[randomKota.id] = await resKec.json();
-            }
+            const listKec = await ensureKecamatanLoaded(randomKota.id);
             if (expectedVersion !== wilayahConfigVersion || !isProvinceAllowed(normProv, activeProvincesSet)) {
                 return null;
             }
-
-            const listKec = cachedKecamatanMap[randomKota.id];
             if (!Array.isArray(listKec) || listKec.length === 0) return null;
             const randomKec = getRandomItem(listKec);
 
@@ -898,7 +1096,7 @@
         }
 
         async function preloadWilayahQueue() {
-            if (!isProvincesLoadedFromFirebase || !dbNames || activeProvincesSet.size === 0) return;
+            if (!isProvincesLoadedFromServer || !dbNames || activeProvincesSet.size === 0) return;
             if (isPreloadingWilayah) {
                 needsPreloadRestart = true;
                 return;
@@ -908,28 +1106,35 @@
             updateGenerateButtonState(true);
 
             try {
-                while (preparedWilayahQueue.length < 5) {
+                const targetCount = 5;
+                const needed = Math.max(0, targetCount - preparedWilayahQueue.length);
+                if (needed > 0) {
                     const ver = wilayahConfigVersion;
                     const snapSet = new Set(activeProvincesSet);
-                    const item = await fetchSingleValidWilayah(ver, snapSet);
+                    const tasks = [];
 
-                    if (ver !== wilayahConfigVersion) {
-                        needsPreloadRestart = true;
-                        break;
+                    for (let i = 0; i < needed; i++) {
+                        tasks.push(
+                            fetchSingleValidWilayah(ver, snapSet)
+                                .then(item => {
+                                    if (item && ver === wilayahConfigVersion && item.configVersion === wilayahConfigVersion && activeProvincesSet.has(item.provRaw)) {
+                                        preparedWilayahQueue.push(item);
+                                        // Begitu minimal 1 wilayah siap, tombol langsung hijau tanpa tunggu semua selesai
+                                        updateGenerateButtonState(true);
+                                    } else if (ver !== wilayahConfigVersion) {
+                                        needsPreloadRestart = true;
+                                    }
+                                })
+                                .catch(() => {})
+                        );
                     }
-                    if (item && item.configVersion === wilayahConfigVersion && activeProvincesSet.has(item.provRaw)) {
-                        preparedWilayahQueue.push(item);
-                        updateGenerateButtonState(true);
-                    } else {
-                        break;
-                    }
+                    await Promise.all(tasks);
                 }
-            } catch (_) {
             } finally {
                 isPreloadingWilayah = false;
                 if (needsPreloadRestart) {
                     needsPreloadRestart = false;
-                    setTimeout(preloadWilayahQueue, 25);
+                    setTimeout(preloadWilayahQueue, 20);
                 } else {
                     updateGenerateButtonState(true);
                 }
@@ -968,7 +1173,7 @@
 
         async function generateCompleteData() {
             if (isGenerating) return;
-            if (!dbNames || !isProvincesLoadedFromFirebase) return tampilkanToast("Menunggu Firebase...");
+            if (!dbNames || !isProvincesLoadedFromServer) return tampilkanToast("Menunggu Firebase...");
             if (activeProvincesSet.size === 0) return tampilkanToast("Tidak ada provinsi aktif! Atur Wilayah dulu.");
 
             isGenerating = true;
@@ -993,7 +1198,6 @@
                     }
                     if (!kandidat) continue;
 
-                    // Pastikan filter tidak berubah di tengah proses fetch
                     if (reqVersion !== wilayahConfigVersion) {
                         preparedWilayahQueue = [];
                         continue;
@@ -1007,7 +1211,6 @@
                     const hasil = rakitStringAlamat(kandidat);
                     const provCheck = ekstrakProvinsiDariAlamat(hasil);
 
-                    // Validasi akhir ketat sebelum dipakai
                     if (
                         reqVersion === wilayahConfigVersion &&
                         provCheck &&

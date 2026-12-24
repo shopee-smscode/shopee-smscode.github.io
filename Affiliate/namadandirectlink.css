@@ -36,6 +36,11 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+html.preload-init,
+html.preload-init * {
+    transition: none !important;
+}
+
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: var(--bg-color);
@@ -346,6 +351,7 @@ body {
     padding: 6px 4px;
     border: 1px solid var(--border-color);
     scroll-snap-align: start;
+    contain: layout style;
 }
 
 .column-header {
@@ -418,6 +424,7 @@ body {
     position: relative;
     width: 100%;
     margin-bottom: 6px;
+    contain: layout style;
 }
 
 .btn-product-link {

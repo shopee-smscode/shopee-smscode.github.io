@@ -1,15 +1,8 @@
-// ================= TEMA GELAP / TERANG =================
+// ================= INISIALISASI TEMA & TRANSISI AWAL =================
 function syncThemeToAddressFrame(theme) {
     const frame = document.getElementById('addressGeneratorFrame');
     if (frame && frame.contentWindow) {
         try { frame.contentWindow.postMessage({ type: 'SET_THEME', theme: theme }, '*'); } catch (_) {}
-    }
-}
-
-function syncAddressControlsVisible() {
-    const frame = document.getElementById('addressGeneratorFrame');
-    if (frame && frame.contentWindow) {
-        try { frame.contentWindow.postMessage({ type: 'SET_EDIT_MODE', editMode: true }, '*'); } catch (_) {}
     }
 }
 
@@ -19,17 +12,23 @@ function updateThemeButton(theme) {
 }
 
 function initTheme() {
-    const saved = localStorage.getItem('shopee_affiliate_theme') || 'light';
+    let saved = 'light';
+    try { saved = localStorage.getItem('shopee_affiliate_theme') || 'light'; } catch (_) {}
     document.documentElement.setAttribute('data-theme', saved);
     updateThemeButton(saved);
     syncThemeToAddressFrame(saved);
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            document.documentElement.classList.remove('preload-init');
+        });
+    });
 }
 
 window.toggleTheme = function() {
     const current = document.documentElement.getAttribute('data-theme') || 'light';
     const next = current === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('shopee_affiliate_theme', next);
+    try { localStorage.setItem('shopee_affiliate_theme', next); } catch (_) {}
     updateThemeButton(next);
     syncThemeToAddressFrame(next);
 };
@@ -43,7 +42,6 @@ initTheme();
 
     frame.addEventListener('load', () => {
         syncThemeToAddressFrame(document.documentElement.getAttribute('data-theme') || 'light');
-        syncAddressControlsVisible();
     });
 
     window.addEventListener('message', (event) => {
@@ -53,7 +51,6 @@ initTheme();
 
         if (data.type === 'GENERATOR_READY') {
             syncThemeToAddressFrame(document.documentElement.getAttribute('data-theme') || 'light');
-            syncAddressControlsVisible();
         } else if (data.type === 'GENERATOR_RESIZE') {
             const h = Math.ceil(Number(data.height));
             if (h >= 50 && h <= 240 && !frame.classList.contains('is-modal-open')) {
@@ -324,23 +321,86 @@ function salinTeksAkurat(teks) {
     return ok;
 }
 
-// ================= FIREBASE =================
+async function fetchJsonFresh(url, timeoutMs = 8000) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+        const res = await fetch(url, {
+            cache: 'no-store',
+            signal: controller ? controller.signal : undefined
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+function applyRawObjectToMap(targetMap, rawObj) {
+    targetMap.clear();
+    if (rawObj && typeof rawObj === 'object') {
+        Object.keys(rawObj).forEach(k => {
+            const v = rawObj[k];
+            if (v !== false && v !== null && v !== undefined) {
+                targetMap.set(k, v);
+            }
+        });
+    }
+}
+
+function applySnapshotToMap(targetMap, snap) {
+    targetMap.clear();
+    if (snap && snap.exists()) {
+        snap.forEach(c => {
+            const v = c.val();
+            if (v !== false && v !== null && v !== undefined) {
+                targetMap.set(c.key, v);
+            }
+        });
+    }
+}
+
+// ================= KONFIGURASI FIREBASE & STATE GLOBAL =================
+const RTDB_BASE = "https://catatanku-app-ce60b-default-rtdb.asia-southeast1.firebasedatabase.app";
 const firebaseConfig = {
     apiKey: "AIzaSyD8oux4DDAE8xB5EaQpnlhosUkK3HVlWL0",
     authDomain: "catatanku-app-ce60b.firebaseapp.com",
-    databaseURL: "https://catatanku-app-ce60b-default-rtdb.asia-southeast1.firebasedatabase.app",
+    databaseURL: RTDB_BASE,
     projectId: "catatanku-app-ce60b",
     storageBucket: "catatanku-app-ce60b.firebasestorage.app",
     messagingSenderId: "291744292263",
     appId: "1:291744292263:web:ab8d32ba52bc19cbffea82"
 };
-if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
 
-// ================= UTILITAS KEY & FLAG PRODUK (SINKRONISASI LINTAS VERSI) =================
-let productsRef, flagRef, nodeFlagRef, checkRef, nodeCheckRef;
+const ADMIN_SESSION_KEY = 'shopee_admin_session_active';
+const RESERVED_DB_IDS = new Set([
+    'address_db', 'active_provinces', 'database_list', 'direct_links',
+    'products_db_flagged_links', 'products_db_checked_links', 'products_db_used_links'
+]);
+
+let activeProductsNode = 'products_db';
+let activeProductsName = 'Default Utama';
+try {
+    activeProductsNode = localStorage.getItem('shopee_custom_product_node') || 'products_db';
+    activeProductsName = localStorage.getItem('shopee_custom_product_name') || 'Default Utama';
+} catch (_) {}
+
+let databaseList = [{ id: 'products_db', name: 'Default Utama' }];
+let isDbListLoaded = false;
+
+let db = null;
+let directLinksRef = null;
+let dbListRef = null;
+let productsRef = null;
+let flagRef = null;
+let nodeFlagRef = null;
+let checkRef = null;
+let nodeCheckRef = null;
+let isFirebaseRealtimeStarted = false;
+
 const productList = document.getElementById('productList');
 const statusDiv = document.getElementById('status');
+document.getElementById('appTitleHeader').innerText = `LINK MANAGER (${activeProductsName})`;
 
 let groupedProducts = [];
 let flaggedMap = new Map();
@@ -349,12 +409,25 @@ let checkedMap = new Map();
 let nodeCheckedMap = new Map();
 let flaggedProductUrlMap = new Map();
 
+// Status ketersediaan data terbaru dari server (REST / Realtime)
 let isDirectLinksLoaded = false;
 let isProductsLoaded = false;
 let isGlobalFlagsLoaded = false;
-let isNodeFlagsLoaded = true;
+let isNodeFlagsLoaded = (activeProductsNode === 'products_db');
 let isGlobalChecksLoaded = false;
-let isNodeChecksLoaded = true;
+let isNodeChecksLoaded = (activeProductsNode === 'products_db');
+
+// Pelacakan apakah listener real-time sudah menerima data (mencegah REST lambat menimpa data real-time)
+let rtDirectLinksArrived = false;
+let rtDbListArrived = false;
+let rtProductsArrived = false;
+let rtGlobalFlagsArrived = false;
+let rtNodeFlagsArrived = false;
+let rtGlobalChecksArrived = false;
+let rtNodeChecksArrived = false;
+
+let productsSyncToken = 0;
+let renderRafId = null;
 
 let pendingFlagId = null;
 let pendingFlagTimer = null;
@@ -362,6 +435,39 @@ let pendingCheckId = null;
 let pendingCheckTimer = null;
 let expandedMainStores = {};
 
+function getFirebaseDb() {
+    if (db) return db;
+    if (typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        return db;
+    }
+    return null;
+}
+
+function scheduleNotifyAllViews() {
+    if (renderRafId !== null) return;
+    renderRafId = requestAnimationFrame(() => {
+        renderRafId = null;
+        notifyAllViewsNow();
+    });
+}
+
+function notifyAllViewsNow() {
+    rebuildFlaggedProductUrlMap();
+    if (isProductsLoaded && isGlobalFlagsLoaded && isNodeFlagsLoaded) {
+        renderColumns();
+    }
+    updateDirectLinkUI();
+    if (!document.getElementById('editorModal').classList.contains('hidden')) {
+        renderEditorUI();
+    }
+    if (activeDirectLinkModalSlot && !document.getElementById('directLinkManagerModal').classList.contains('hidden')) {
+        renderDirectLinkManagerModal(false);
+    }
+}
+
+// ================= UTILITAS KEY & FLAG PRODUK (SINKRONISASI LINTAS VERSI) =================
 function safeBase64(str) {
     if (!str) return "";
     try { return btoa(str); }
@@ -540,7 +646,6 @@ function getProductSortTier(storeName, prod, dbNode = activeProductsNode) {
 }
 
 // ================= MULTI-DIRECT LINK (6 SLOT + FLAG 24 JAM + TOP + ANTI-BOCOR MODE ACAK) =================
-const directLinksRef = db.ref('shopee_affiliate/direct_links');
 const DIRECT_LINK_SLOTS_META = {
     slot1: { elId: 'labelDirectLink1', fallback: 'Direct Link 1', cssClass: 'slot-1', legacyKey: 'shopee_direct_link_top_url' },
     slot2: { elId: 'labelDirectLink2', fallback: 'Direct Link 2', cssClass: 'slot-2', legacyKey: '' },
@@ -640,7 +745,10 @@ function loadInitialDirectLinkSlot(slotKey) {
         const cachedJson = localStorage.getItem(`shopee_direct_link_${slotKey}_data`);
         if (cachedJson) return normalizeDirectLinkSlot(JSON.parse(cachedJson), meta.fallback);
     } catch (_) {}
-    const cachedUrl = localStorage.getItem(`shopee_direct_link_${slotKey}_url`) || (meta.legacyKey ? localStorage.getItem(meta.legacyKey) : "") || "";
+    let cachedUrl = "";
+    try {
+        cachedUrl = localStorage.getItem(`shopee_direct_link_${slotKey}_url`) || (meta.legacyKey ? localStorage.getItem(meta.legacyKey) : "") || "";
+    } catch (_) {}
     return normalizeDirectLinkSlot({ label: meta.fallback, url: cachedUrl, random: false }, meta.fallback);
 }
 
@@ -693,7 +801,17 @@ function saveDirectLinkSlotToFirebase(slotKey, toastMsg) {
     if (activeDirectLinkModalSlot === slotKey && !document.getElementById('directLinkManagerModal').classList.contains('hidden')) {
         renderDirectLinkManagerModal(false);
     }
-    directLinksRef.child(slotKey).set(payload).then(() => {
+
+    const activeDb = getFirebaseDb();
+    const savePromise = activeDb
+        ? activeDb.ref('shopee_affiliate/direct_links').child(slotKey).set(payload)
+        : fetch(`${RTDB_BASE}/shopee_affiliate/direct_links/${encodeURIComponent(slotKey)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }).then(r => { if (!r.ok) throw new Error('PUT_FAILED'); });
+
+    savePromise.then(() => {
         if (toastMsg) tampilkanToast(toastMsg);
     }).catch(() => tampilkanToast("Gagal menyimpan ke database."));
 }
@@ -724,17 +842,6 @@ function applyDirectLinksSnapshot(val) {
         }
     });
 }
-
-directLinksRef.on('value', snap => {
-    isDirectLinksLoaded = true;
-    if (snap.exists()) {
-        applyDirectLinksSnapshot(snap.val());
-    }
-    updateDirectLinkUI();
-    if (activeDirectLinkModalSlot && !document.getElementById('directLinkManagerModal').classList.contains('hidden')) {
-        renderDirectLinkManagerModal(false);
-    }
-});
 
 window.bukaDirectLinkSlot = function(slotKey, btnElement = null) {
     if (navigator.onLine && (!isDirectLinksLoaded || !isGlobalFlagsLoaded || !isNodeFlagsLoaded)) {
@@ -1054,6 +1161,11 @@ window.toggleDirectLinkFlag = function(idx) {
             flagInfo.keysToClear.forEach(k => { if (k) updates[k] = null; });
             if (flagRef) flagRef.update(updates).catch(() => {});
             if (nodeFlagRef) nodeFlagRef.update(updates).catch(() => {});
+            flagInfo.keysToClear.forEach(k => {
+                flaggedMap.delete(k);
+                nodeFlaggedMap.delete(k);
+            });
+            rebuildFlaggedProductUrlMap();
         }
 
         const [target] = list.splice(idx, 1);
@@ -1168,22 +1280,8 @@ window.deleteDirectLinkItem = function(idx) {
 updateDirectLinkUI();
 
 // ================= DATABASE LIST, PICKER & ADMIN =================
-const ADMIN_SESSION_KEY = 'shopee_admin_session_active';
-const RESERVED_DB_IDS = new Set([
-    'address_db', 'active_provinces', 'database_list', 'direct_links',
-    'products_db_flagged_links', 'products_db_checked_links', 'products_db_used_links'
-]);
-
-let activeProductsNode = localStorage.getItem('shopee_custom_product_node') || 'products_db';
-let activeProductsName = localStorage.getItem('shopee_custom_product_name') || 'Default Utama';
-let databaseList = [{ id: 'products_db', name: 'Default Utama' }];
-let isDbListLoaded = false;
-const dbListRef = db.ref('shopee_affiliate/database_list');
-
-document.getElementById('appTitleHeader').innerText = `LINK MANAGER (${activeProductsName})`;
-
 function isAdminSessionActive() {
-    return localStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+    try { return localStorage.getItem(ADMIN_SESSION_KEY) === 'true'; } catch (_) { return false; }
 }
 
 function normalizeDatabaseList(raw) {
@@ -1239,39 +1337,40 @@ function resetDatabaseViewState() {
     if (wrapper) wrapper.scrollLeft = 0;
 }
 
-function initDbListSync() {
-    dbListRef.off();
-    dbListRef.on('value', snap => {
-        if (snap.exists()) {
-            databaseList = normalizeDatabaseList(snap.val());
-        } else {
-            databaseList = [{ id: 'products_db', name: 'Default Utama' }];
+function applyIncomingDatabaseList(rawVal, fromRealtime = false) {
+    if (rawVal !== null && rawVal !== undefined) {
+        databaseList = normalizeDatabaseList(rawVal);
+    } else {
+        databaseList = [{ id: 'products_db', name: 'Default Utama' }];
+        if (fromRealtime && dbListRef) {
             dbListRef.transaction(curr => curr === null ? [{ id: 'products_db', name: 'Default Utama' }] : undefined);
         }
-        isDbListLoaded = true;
+    }
+    isDbListLoaded = true;
 
-        const currentDb = databaseList.find(dbItem => dbItem.id === activeProductsNode);
-        if (currentDb) {
-            activeProductsName = currentDb.name;
-            localStorage.setItem('shopee_custom_product_name', activeProductsName);
-            document.getElementById('appTitleHeader').innerText = `LINK MANAGER (${activeProductsName})`;
-        } else if (activeProductsNode !== 'products_db') {
-            const def = databaseList.find(item => item.id === 'products_db') || databaseList[0];
-            activeProductsNode = def.id;
-            activeProductsName = def.name;
+    const currentDb = databaseList.find(dbItem => dbItem.id === activeProductsNode);
+    if (currentDb) {
+        activeProductsName = currentDb.name;
+        try { localStorage.setItem('shopee_custom_product_name', activeProductsName); } catch (_) {}
+        document.getElementById('appTitleHeader').innerText = `LINK MANAGER (${activeProductsName})`;
+    } else if (activeProductsNode !== 'products_db') {
+        const def = databaseList.find(item => item.id === 'products_db') || databaseList[0];
+        activeProductsNode = def.id;
+        activeProductsName = def.name;
+        try {
             localStorage.setItem('shopee_custom_product_node', activeProductsNode);
             localStorage.setItem('shopee_custom_product_name', activeProductsName);
-            document.getElementById('appTitleHeader').innerText = `LINK MANAGER (${activeProductsName})`;
-            resetDatabaseViewState();
-            if (!document.getElementById('editorModal').classList.contains('hidden')) closeEditorModal();
-            initProductsSync();
-            tampilkanToast(`Beralih ke ${activeProductsName}`);
-        }
+        } catch (_) {}
+        document.getElementById('appTitleHeader').innerText = `LINK MANAGER (${activeProductsName})`;
+        resetDatabaseViewState();
+        if (!document.getElementById('editorModal').classList.contains('hidden')) closeEditorModal();
+        startProductsSync();
+        tampilkanToast(`Beralih ke ${activeProductsName}`);
+    }
 
-        updateAdminActiveBanner();
-        if (!document.getElementById('adminFeatureModal').classList.contains('hidden') && isAdminSessionActive()) renderDatabaseList();
-        if (!document.getElementById('dbPickerModal').classList.contains('hidden')) renderDatabasePickerList();
-    });
+    updateAdminActiveBanner();
+    if (!document.getElementById('adminFeatureModal').classList.contains('hidden') && isAdminSessionActive()) renderDatabaseList();
+    if (!document.getElementById('dbPickerModal').classList.contains('hidden')) renderDatabasePickerList();
 }
 
 window.openDatabasePickerModal = function() {
@@ -1347,7 +1446,7 @@ window.closeAdminFeatureModal = function() {
 };
 
 window.logoutAdminPanel = function() {
-    localStorage.removeItem(ADMIN_SESSION_KEY);
+    try { localStorage.removeItem(ADMIN_SESSION_KEY); } catch (_) {}
     document.getElementById('adminLoginForm').style.display = 'block';
     document.getElementById('adminPanelContent').style.display = 'none';
     toggleAddDbForm(false);
@@ -1378,7 +1477,7 @@ window.toggleAddDbForm = function(forceState) {
 window.verifyAdminPassword = function() {
     const p = document.getElementById('adminPasswordInput');
     if ((p ? p.value : '') === "Aku123..") {
-        localStorage.setItem(ADMIN_SESSION_KEY, 'true');
+        try { localStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch (_) {}
         if (p) p.value = '';
         document.getElementById('adminLoginForm').style.display = 'none';
         document.getElementById('adminPanelContent').style.display = 'flex';
@@ -1470,6 +1569,9 @@ window.renderDatabaseList = function() {
 };
 
 window.addDatabase = function() {
+    const activeDb = getFirebaseDb();
+    if (!activeDb) return tampilkanToast("Menyambungkan server, coba sesaat lagi...");
+
     const name = document.getElementById('newDbNameInput').value.trim();
     if (!name) return tampilkanToast("Nama database wajib diisi!");
     const idCheck = validateCustomDbId(document.getElementById('newDbIdInput').value.trim());
@@ -1477,7 +1579,7 @@ window.addDatabase = function() {
 
     const newId = idCheck.id || ('products_db_' + Date.now());
     let dup = false;
-    dbListRef.transaction(curr => {
+    activeDb.ref('shopee_affiliate/database_list').transaction(curr => {
         const list = normalizeDatabaseList(curr);
         if (list.some(i => i.id.toLowerCase() === newId.toLowerCase())) { dup = true; return; }
         list.push({ id: newId, name: name });
@@ -1496,18 +1598,23 @@ window.switchDatabase = function(id, name) {
 
     activeProductsNode = target.id;
     activeProductsName = target.name || name;
-    localStorage.setItem('shopee_custom_product_node', activeProductsNode);
-    localStorage.setItem('shopee_custom_product_name', activeProductsName);
+    try {
+        localStorage.setItem('shopee_custom_product_node', activeProductsNode);
+        localStorage.setItem('shopee_custom_product_name', activeProductsName);
+    } catch (_) {}
     document.getElementById('appTitleHeader').innerText = `LINK MANAGER (${activeProductsName})`;
     resetDatabaseViewState();
     if (!document.getElementById('editorModal').classList.contains('hidden')) closeEditorModal();
     if (!document.getElementById('adminFeatureModal').classList.contains('hidden') && isAdminSessionActive()) renderDatabaseList();
     if (!document.getElementById('dbPickerModal').classList.contains('hidden')) renderDatabasePickerList();
     tampilkanToast(`Beralih ke: ${activeProductsName}`);
-    initProductsSync();
+    startProductsSync();
 };
 
 window.editDatabase = function(dbId) {
+    const activeDb = getFirebaseDb();
+    if (!activeDb) return tampilkanToast("Menyambungkan server, coba sesaat lagi...");
+
     const target = databaseList.find(i => i.id === dbId);
     if (!target) return;
     openCustomModal({
@@ -1519,7 +1626,7 @@ window.editDatabase = function(dbId) {
             if (!res || !res.confirmed) return;
             const newName = (res.value1 || "").trim();
             if (!newName) return tampilkanToast("Nama tidak boleh kosong!");
-            dbListRef.transaction(curr => {
+            activeDb.ref('shopee_affiliate/database_list').transaction(curr => {
                 const list = normalizeDatabaseList(curr);
                 const found = list.find(i => i.id === dbId);
                 if (!found) return;
@@ -1531,6 +1638,9 @@ window.editDatabase = function(dbId) {
 };
 
 window.duplicateDatabase = function(sourceDbId) {
+    const activeDb = getFirebaseDb();
+    if (!activeDb) return tampilkanToast("Menyambungkan server, coba sesaat lagi...");
+
     const src = databaseList.find(i => i.id === sourceDbId);
     if (!src) return;
     openCustomModal({
@@ -1548,21 +1658,21 @@ window.duplicateDatabase = function(sourceDbId) {
             const newId = idCheck.id || ('products_db_' + Date.now());
             if (databaseList.some(i => i.id.toLowerCase() === newId.toLowerCase())) return tampilkanToast("ID sudah terpakai!");
 
-            db.ref(`shopee_affiliate/${newId}`).once('value').then(ex => {
+            activeDb.ref(`shopee_affiliate/${newId}`).once('value').then(ex => {
                 if (ex.exists()) throw new Error("NODE_EXISTS");
-                return db.ref(`shopee_affiliate/${sourceDbId}`).once('value');
+                return activeDb.ref(`shopee_affiliate/${sourceDbId}`).once('value');
             }).then(snap => {
                 const copied = snap.exists() ? normalizeStoreList(snap.val()) : [];
                 return new Promise((resolve, reject) => {
                     let dup = false;
-                    dbListRef.transaction(curr => {
+                    activeDb.ref('shopee_affiliate/database_list').transaction(curr => {
                         const list = normalizeDatabaseList(curr);
                         if (list.some(i => i.id.toLowerCase() === newId.toLowerCase())) { dup = true; return; }
                         list.push({ id: newId, name: newName });
                         return list;
                     }, (err, ok) => (err || dup || !ok) ? reject(new Error("ID_CONFLICT")) : resolve(copied));
                 });
-            }).then(copied => db.ref(`shopee_affiliate/${newId}`).set(copied))
+            }).then(copied => activeDb.ref(`shopee_affiliate/${newId}`).set(copied))
             .then(() => tampilkanToast(`Database "${newName}" dibuat!`))
             .catch(err => tampilkanToast(err.message === "NODE_EXISTS" ? "ID sudah berisi data!" : "Gagal menduplikat."));
         }
@@ -1570,6 +1680,9 @@ window.duplicateDatabase = function(sourceDbId) {
 };
 
 window.confirmDeleteDatabase = function(dbId) {
+    const activeDb = getFirebaseDb();
+    if (!activeDb) return tampilkanToast("Menyambungkan server, coba sesaat lagi...");
+
     const dbItem = databaseList.find(i => i.id === dbId);
     if (!dbItem || dbItem.id === 'products_db' || RESERVED_DB_IDS.has(String(dbItem.id).toLowerCase())) {
         return tampilkanToast("Database sistem tidak bisa dihapus!");
@@ -1583,8 +1696,8 @@ window.confirmDeleteDatabase = function(dbId) {
         onResult: (res) => {
             if (!res || !res.confirmed) return;
             if (res.value1 !== "Aku123..") return tampilkanToast("Sandi admin salah!");
-            db.ref(`shopee_affiliate/${dbId}`).remove().then(() => {
-                dbListRef.transaction(curr => normalizeDatabaseList(curr).filter(i => i.id !== dbId), () => {
+            activeDb.ref(`shopee_affiliate/${dbId}`).remove().then(() => {
+                activeDb.ref('shopee_affiliate/database_list').transaction(curr => normalizeDatabaseList(curr).filter(i => i.id !== dbId), () => {
                     if (activeProductsNode === dbId) {
                         const def = databaseList.find(i => i.id === 'products_db') || { id: 'products_db', name: 'Default Utama' };
                         switchDatabase(def.id, def.name);
@@ -1596,7 +1709,7 @@ window.confirmDeleteDatabase = function(dbId) {
     });
 };
 
-// ================= PRODUK AFFILIATE (4 KOLOM SEJAJAR + SINKRONISASI FLAG/CENTANG LINTAS VERSI) =================
+// ================= PRODUK AFFILIATE (BOOTSTRAP REST PARALEL 0ms + REAL-TIME FIREBASE) =================
 function bukaTautanAffiliate(url, btnElement = null) {
     if (btnElement) {
         btnElement.classList.add('touch-active');
@@ -1664,155 +1777,270 @@ function attachScrollSafeClick(btnEl, onValidClick) {
     });
 }
 
-function notifyAllViewsOfStateChange() {
-    rebuildFlaggedProductUrlMap();
-    renderColumns();
-    updateDirectLinkUI();
-    if (!document.getElementById('editorModal').classList.contains('hidden')) {
-        renderEditorUI();
+function updateProductsStatusBanner() {
+    if (!statusDiv) return;
+    if (!isProductsLoaded || !isGlobalFlagsLoaded || !isNodeFlagsLoaded) {
+        statusDiv.style.display = 'block';
+        statusDiv.innerText = `Memuat data (${activeProductsName})...`;
+        return;
     }
-    if (activeDirectLinkModalSlot && !document.getElementById('directLinkManagerModal').classList.contains('hidden')) {
-        renderDirectLinkManagerModal(false);
+    let totalProds = 0;
+    groupedProducts.forEach(g => { totalProds += (g.products || []).length; });
+    if (groupedProducts.length === 0 || totalProds === 0) {
+        statusDiv.style.display = 'block';
+        statusDiv.innerText = 'Database kosong. Silakan kelola produk.';
+    } else {
+        statusDiv.style.display = 'none';
     }
 }
 
-function initProductsSync() {
+function fetchProductsBatchViaRest(token, boundNode) {
+    const isCustomNode = boundNode !== 'products_db';
+    const tasks = [];
+
+    tasks.push(
+        fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/${encodeURIComponent(boundNode)}.json`)
+            .then(data => {
+                if (token !== productsSyncToken || boundNode !== activeProductsNode) return;
+                if (!rtProductsArrived) {
+                    groupedProducts = data ? normalizeStoreList(data) : [];
+                    isProductsLoaded = true;
+                }
+            })
+            .catch(() => {})
+    );
+
+    tasks.push(
+        fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/products_db_flagged_links.json`)
+            .then(data => {
+                if (!rtGlobalFlagsArrived) {
+                    applyRawObjectToMap(flaggedMap, data);
+                    isGlobalFlagsLoaded = true;
+                }
+            })
+            .catch(() => {})
+    );
+
+    tasks.push(
+        fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/products_db_checked_links.json`)
+            .then(data => {
+                if (!rtGlobalChecksArrived) {
+                    applyRawObjectToMap(checkedMap, data);
+                    isGlobalChecksLoaded = true;
+                }
+            })
+            .catch(() => {})
+    );
+
+    if (isCustomNode) {
+        tasks.push(
+            fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/${encodeURIComponent(boundNode)}_flagged_links.json`)
+                .then(data => {
+                    if (token !== productsSyncToken || boundNode !== activeProductsNode) return;
+                    if (!rtNodeFlagsArrived) {
+                        applyRawObjectToMap(nodeFlaggedMap, data);
+                        isNodeFlagsLoaded = true;
+                    }
+                })
+                .catch(() => {})
+        );
+
+        tasks.push(
+            fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/${encodeURIComponent(boundNode)}_checked_links.json`)
+                .then(data => {
+                    if (token !== productsSyncToken || boundNode !== activeProductsNode) return;
+                    if (!rtNodeChecksArrived) {
+                        applyRawObjectToMap(nodeCheckedMap, data);
+                        isNodeChecksLoaded = true;
+                    }
+                })
+                .catch(() => {})
+        );
+    }
+
+    return Promise.allSettled(tasks).then(() => {
+        if (token !== productsSyncToken || boundNode !== activeProductsNode) return;
+        updateProductsStatusBanner();
+        scheduleNotifyAllViews();
+    });
+}
+
+function attachRealtimeProductListeners(token, boundNode) {
+    const activeDb = getFirebaseDb();
+    if (!activeDb) return;
+
     if (productsRef) productsRef.off();
     if (flagRef) flagRef.off();
     if (nodeFlagRef) nodeFlagRef.off();
     if (checkRef) checkRef.off();
     if (nodeCheckRef) nodeCheckRef.off();
 
-    nodeFlaggedMap.clear();
-    nodeCheckedMap.clear();
-    flaggedProductUrlMap.clear();
-
-    const boundNode = activeProductsNode;
-    isProductsLoaded = false;
-    isGlobalFlagsLoaded = false;
-    isNodeFlagsLoaded = (boundNode === 'products_db');
-    isGlobalChecksLoaded = false;
-    isNodeChecksLoaded = (boundNode === 'products_db');
-
-    productsRef = db.ref(`shopee_affiliate/${boundNode}`);
-    flagRef = db.ref(`shopee_affiliate/products_db_flagged_links`);
-    nodeFlagRef = boundNode !== 'products_db' ? db.ref(`shopee_affiliate/${boundNode}_flagged_links`) : null;
-    checkRef = db.ref(`shopee_affiliate/products_db_checked_links`);
-    nodeCheckRef = boundNode !== 'products_db' ? db.ref(`shopee_affiliate/${boundNode}_checked_links`) : null;
-
-    statusDiv.style.display = 'block';
-    statusDiv.innerText = `Memuat data (${activeProductsName})...`;
+    productsRef = activeDb.ref(`shopee_affiliate/${boundNode}`);
+    flagRef = activeDb.ref(`shopee_affiliate/products_db_flagged_links`);
+    nodeFlagRef = boundNode !== 'products_db' ? activeDb.ref(`shopee_affiliate/${boundNode}_flagged_links`) : null;
+    checkRef = activeDb.ref(`shopee_affiliate/products_db_checked_links`);
+    nodeCheckRef = boundNode !== 'products_db' ? activeDb.ref(`shopee_affiliate/${boundNode}_checked_links`) : null;
 
     productsRef.on('value', snap => {
-        if (boundNode !== activeProductsNode) return;
+        if (token !== productsSyncToken || boundNode !== activeProductsNode) return;
+        rtProductsArrived = true;
         isProductsLoaded = true;
-        statusDiv.style.display = 'none';
         groupedProducts = snap.exists() ? normalizeStoreList(snap.val()) : [];
-        let totalProds = 0;
-        groupedProducts.forEach(g => { totalProds += (g.products || []).length; });
-        if (groupedProducts.length === 0 || totalProds === 0) {
-            statusDiv.style.display = 'block';
-            statusDiv.innerText = 'Database kosong. Silakan kelola produk.';
-        }
-        notifyAllViewsOfStateChange();
+        updateProductsStatusBanner();
+        scheduleNotifyAllViews();
     });
 
     flagRef.on('value', snap => {
+        rtGlobalFlagsArrived = true;
         isGlobalFlagsLoaded = true;
-        flaggedMap.clear();
-        if (snap.exists()) {
-            snap.forEach(c => {
-                const v = c.val();
-                if (v !== false && v !== null && v !== undefined) flaggedMap.set(c.key, v);
-            });
-        }
-        notifyAllViewsOfStateChange();
+        applySnapshotToMap(flaggedMap, snap);
+        updateProductsStatusBanner();
+        scheduleNotifyAllViews();
     });
 
     if (nodeFlagRef) {
         nodeFlagRef.on('value', snap => {
-            if (boundNode !== activeProductsNode) return;
+            if (token !== productsSyncToken || boundNode !== activeProductsNode) return;
+            rtNodeFlagsArrived = true;
             isNodeFlagsLoaded = true;
-            nodeFlaggedMap.clear();
-            if (snap.exists()) {
-                snap.forEach(c => {
-                    const v = c.val();
-                    if (v !== false && v !== null && v !== undefined) nodeFlaggedMap.set(c.key, v);
-                });
-            }
-            notifyAllViewsOfStateChange();
+            applySnapshotToMap(nodeFlaggedMap, snap);
+            updateProductsStatusBanner();
+            scheduleNotifyAllViews();
         });
     }
 
     checkRef.on('value', snap => {
+        rtGlobalChecksArrived = true;
         isGlobalChecksLoaded = true;
-        checkedMap.clear();
-        if (snap.exists()) {
-            snap.forEach(c => {
-                const v = c.val();
-                if (v !== false && v !== null && v !== undefined) checkedMap.set(c.key, v);
-            });
-        }
-        notifyAllViewsOfStateChange();
+        applySnapshotToMap(checkedMap, snap);
+        scheduleNotifyAllViews();
     });
 
     if (nodeCheckRef) {
         nodeCheckRef.on('value', snap => {
-            if (boundNode !== activeProductsNode) return;
+            if (token !== productsSyncToken || boundNode !== activeProductsNode) return;
+            rtNodeChecksArrived = true;
             isNodeChecksLoaded = true;
-            nodeCheckedMap.clear();
-            if (snap.exists()) {
-                snap.forEach(c => {
-                    const v = c.val();
-                    if (v !== false && v !== null && v !== undefined) nodeCheckedMap.set(c.key, v);
-                });
-            }
-            notifyAllViewsOfStateChange();
+            applySnapshotToMap(nodeCheckedMap, snap);
+            scheduleNotifyAllViews();
         });
     }
 }
 
-// Refresh latar belakang saat kembali dari Shopee agar state flag tidak pernah usang
-function refreshLiveStatesOnResume() {
-    if (!navigator.onLine) return;
-    directLinksRef.once('value').then(snap => {
+function startProductsSync() {
+    productsSyncToken++;
+    const token = productsSyncToken;
+    const boundNode = activeProductsNode;
+
+    nodeFlaggedMap.clear();
+    nodeCheckedMap.clear();
+    flaggedProductUrlMap.clear();
+
+    isProductsLoaded = false;
+    rtProductsArrived = false;
+    isNodeFlagsLoaded = (boundNode === 'products_db');
+    rtNodeFlagsArrived = (boundNode === 'products_db');
+    isNodeChecksLoaded = (boundNode === 'products_db');
+    rtNodeChecksArrived = (boundNode === 'products_db');
+
+    if (productList) productList.innerHTML = '';
+    updateProductsStatusBanner();
+
+    // 1. Tarik data langsung secara paralel lewat REST API (instan)
+    fetchProductsBatchViaRest(token, boundNode);
+    // 2. Pasang listener real-time jika SDK sudah siap
+    attachRealtimeProductListeners(token, boundNode);
+}
+
+// Bootstrap 0ms saat aplikasi pertama dibuka (tanpa menunggu SDK Firebase)
+function bootstrapFastInitialLoad() {
+    const pDirectLinks = fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/direct_links.json`)
+        .then(data => {
+            if (!rtDirectLinksArrived) {
+                isDirectLinksLoaded = true;
+                if (data) applyDirectLinksSnapshot(data);
+                scheduleNotifyAllViews();
+            }
+        })
+        .catch(() => {});
+
+    const pDbList = fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/database_list.json`)
+        .then(data => {
+            if (!rtDbListArrived) {
+                applyIncomingDatabaseList(data, false);
+            }
+        })
+        .catch(() => {});
+
+    startProductsSync();
+    Promise.allSettled([pDirectLinks, pDbList]);
+}
+
+// Sambungkan listener real-time begitu SDK Firebase (defer) selesai dimuat
+function initFirebaseRealtimeSync() {
+    if (isFirebaseRealtimeStarted) return;
+    const activeDb = getFirebaseDb();
+    if (!activeDb) return;
+    isFirebaseRealtimeStarted = true;
+
+    directLinksRef = activeDb.ref('shopee_affiliate/direct_links');
+    dbListRef = activeDb.ref('shopee_affiliate/database_list');
+
+    directLinksRef.on('value', snap => {
+        rtDirectLinksArrived = true;
         isDirectLinksLoaded = true;
         if (snap.exists()) applyDirectLinksSnapshot(snap.val());
-        updateDirectLinkUI();
-        if (activeDirectLinkModalSlot && !document.getElementById('directLinkManagerModal').classList.contains('hidden')) {
-            renderDirectLinkManagerModal(false);
-        }
-    }).catch(() => {});
+        scheduleNotifyAllViews();
+    });
 
-    if (flagRef) {
-        flagRef.once('value').then(snap => {
-            isGlobalFlagsLoaded = true;
-            flaggedMap.clear();
-            if (snap.exists()) {
-                snap.forEach(c => {
-                    const v = c.val();
-                    if (v !== false && v !== null && v !== undefined) flaggedMap.set(c.key, v);
-                });
-            }
-            notifyAllViewsOfStateChange();
-        }).catch(() => {});
+    dbListRef.on('value', snap => {
+        rtDbListArrived = true;
+        applyIncomingDatabaseList(snap.exists() ? snap.val() : null, true);
+    });
+
+    attachRealtimeProductListeners(productsSyncToken, activeProductsNode);
+}
+
+// Refresh cepat lewat REST paralel saat kembali dari Shopee (throttled agar tidak dobel)
+let lastResumeRefreshTs = 0;
+function refreshLiveStatesOnResume() {
+    if (!navigator.onLine) return;
+    const now = Date.now();
+    if (now - lastResumeRefreshTs < 1500) return;
+    lastResumeRefreshTs = now;
+
+    const boundNode = activeProductsNode;
+    const token = productsSyncToken;
+    const tasks = [
+        fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/direct_links.json`)
+            .then(data => {
+                isDirectLinksLoaded = true;
+                if (data) applyDirectLinksSnapshot(data);
+            })
+            .catch(() => {}),
+        fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/products_db_flagged_links.json`)
+            .then(data => {
+                isGlobalFlagsLoaded = true;
+                applyRawObjectToMap(flaggedMap, data);
+            })
+            .catch(() => {})
+    ];
+
+    if (boundNode !== 'products_db') {
+        tasks.push(
+            fetchJsonFresh(`${RTDB_BASE}/shopee_affiliate/${encodeURIComponent(boundNode)}_flagged_links.json`)
+                .then(data => {
+                    if (token !== productsSyncToken || boundNode !== activeProductsNode) return;
+                    isNodeFlagsLoaded = true;
+                    applyRawObjectToMap(nodeFlaggedMap, data);
+                })
+                .catch(() => {})
+        );
     }
 
-    if (nodeFlagRef) {
-        const bound = activeProductsNode;
-        nodeFlagRef.once('value').then(snap => {
-            if (bound !== activeProductsNode) return;
-            isNodeFlagsLoaded = true;
-            nodeFlaggedMap.clear();
-            if (snap.exists()) {
-                snap.forEach(c => {
-                    const v = c.val();
-                    if (v !== false && v !== null && v !== undefined) nodeFlaggedMap.set(c.key, v);
-                });
-            }
-            notifyAllViewsOfStateChange();
-        }).catch(() => {});
-    }
+    Promise.allSettled(tasks).then(() => {
+        scheduleNotifyAllViews();
+    });
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -1828,11 +2056,14 @@ window.openQuickAddStoreModal = function() {
         confirmText: "Tambah Toko",
         onResult: (res) => {
             if (!res || !res.confirmed) return;
+            const activeDb = getFirebaseDb();
+            if (!activeDb) return tampilkanToast("Menyambungkan server, coba sesaat lagi...");
+
             const name = (res.value1 || "").trim();
             if (!name) return tampilkanToast("Nama toko wajib diisi!");
 
             const targetNode = activeProductsNode;
-            db.ref(`shopee_affiliate/${targetNode}`).transaction((currentData) => {
+            activeDb.ref(`shopee_affiliate/${targetNode}`).transaction((currentData) => {
                 const stores = currentData ? normalizeStoreList(currentData) : [];
                 stores.push({ name: name, products: [] });
                 return stores;
@@ -1961,6 +2192,9 @@ window.closeQuickAddProductModal = function() {
 };
 
 window.submitQuickAddProduct = function() {
+    const activeDb = getFirebaseDb();
+    if (!activeDb) return tampilkanToast("Menyambungkan server, coba sesaat lagi...");
+
     const selectEl = document.getElementById('quickProdStoreSelect');
     const nameInput = document.getElementById('quickProdNameInput');
     const linkInput = document.getElementById('quickProdLinkInput');
@@ -1978,7 +2212,7 @@ window.submitQuickAddProduct = function() {
     const targetStoreName = groupedProducts[sIdx].name;
     if (submitBtn) submitBtn.disabled = true;
 
-    db.ref(`shopee_affiliate/${targetNode}`).transaction((currentData) => {
+    activeDb.ref(`shopee_affiliate/${targetNode}`).transaction((currentData) => {
         const stores = currentData ? normalizeStoreList(currentData) : [];
         let targetStore = stores[sIdx];
         if (!targetStore || targetStore.name !== targetStoreName) {
@@ -2038,19 +2272,27 @@ window.toggleCheck = function(sIdx, checkInfo, prod) {
     pendingCheckId = null;
     if (pendingCheckTimer) clearTimeout(pendingCheckTimer);
 
+    const activeDb = getFirebaseDb();
+    if (!activeDb) {
+        renderColumns();
+        return tampilkanToast("Menyambungkan server, coba sesaat lagi...");
+    }
+
     const targetStoreName = store.name;
-    const targetRef = db.ref(`shopee_affiliate/${targetNode}`);
+    const targetRef = activeDb.ref(`shopee_affiliate/${targetNode}`);
+    const gCheckRef = activeDb.ref(`shopee_affiliate/products_db_checked_links`);
+    const nCheckRef = targetNode !== 'products_db' ? activeDb.ref(`shopee_affiliate/${targetNode}_checked_links`) : null;
 
     if (checkInfo.isChecked) {
         const keysToRemove = new Set([checkInfo.key, checkInfo.scopedKey, ...getLegacyLinkKeyVariants(prod.link)]);
         const updates = {};
         keysToRemove.forEach(k => { if (k) updates[k] = null; });
-        checkRef.update(updates).catch(() => {});
-        if (nodeCheckRef) nodeCheckRef.update(updates).catch(() => {});
+        gCheckRef.update(updates).catch(() => {});
+        if (nCheckRef) nCheckRef.update(updates).catch(() => {});
     } else {
         const now = Date.now();
-        checkRef.child(checkInfo.scopedKey).set(now);
-        if (nodeCheckRef) nodeCheckRef.child(checkInfo.scopedKey).set(now);
+        gCheckRef.child(checkInfo.scopedKey).set(now);
+        if (nCheckRef) nCheckRef.child(checkInfo.scopedKey).set(now);
     }
 
     targetRef.transaction((currentData) => {
@@ -2104,8 +2346,16 @@ window.toggleFlag = function(sIdx, flagInfo, prod) {
         pendingFlagId = null;
     }
 
+    const activeDb = getFirebaseDb();
+    if (!activeDb) {
+        renderColumns();
+        return tampilkanToast("Menyambungkan server, coba sesaat lagi...");
+    }
+
     const targetStoreName = store.name;
-    const targetRef = db.ref(`shopee_affiliate/${targetNode}`);
+    const targetRef = activeDb.ref(`shopee_affiliate/${targetNode}`);
+    const gFlagRef = activeDb.ref(`shopee_affiliate/products_db_flagged_links`);
+    const nFlagRef = targetNode !== 'products_db' ? activeDb.ref(`shopee_affiliate/${targetNode}_flagged_links`) : null;
     const legacyKey = encodeFirebaseKey(prod.link);
 
     if (flagInfo.isFlagged) {
@@ -2113,15 +2363,15 @@ window.toggleFlag = function(sIdx, flagInfo, prod) {
         if (targetNode !== 'products_db') keysToRemove.add(getProductFlagKey(store.name, prod, 'products_db'));
         const updates = {};
         keysToRemove.forEach(k => { if (k) updates[k] = null; });
-        flagRef.update(updates).catch(() => {});
-        if (nodeFlagRef) nodeFlagRef.update(updates).catch(() => {});
+        gFlagRef.update(updates).catch(() => {});
+        if (nFlagRef) nFlagRef.update(updates).catch(() => {});
     } else {
         const now = Date.now();
         const updates = {};
         updates[flagInfo.scopedKey] = now;
         if (legacyKey) updates[legacyKey] = now;
-        flagRef.update(updates).catch(() => {});
-        if (nodeFlagRef) nodeFlagRef.update(updates).catch(() => {});
+        gFlagRef.update(updates).catch(() => {});
+        if (nFlagRef) nFlagRef.update(updates).catch(() => {});
     }
 
     targetRef.transaction((currentData) => {
@@ -2168,7 +2418,7 @@ function renderColumns() {
     const wrapper = document.querySelector('.scroll-wrapper');
     const currentScrollLeft = wrapper ? wrapper.scrollLeft : 0;
 
-    productList.innerHTML = '';
+    const fragment = document.createDocumentFragment();
     const bgColors = ['#dbeafe', '#fce7f3', '#dcfce7', '#ffedd5', '#f3e8ff'];
 
     groupedProducts.forEach((group, index) => {
@@ -2288,9 +2538,11 @@ function renderColumns() {
                 columnLi.appendChild(toggleBtn);
             }
         }
-        productList.appendChild(columnLi);
+        fragment.appendChild(columnLi);
     });
 
+    productList.innerHTML = '';
+    productList.appendChild(fragment);
     if (wrapper) wrapper.scrollLeft = currentScrollLeft;
 }
 
@@ -2319,7 +2571,7 @@ window.salinAcakDariGrup = function(groupIndex) {
 };
 
 setInterval(() => {
-    if (groupedProducts.length > 0) {
+    if (groupedProducts.length > 0 && isProductsLoaded && isGlobalFlagsLoaded && isNodeFlagsLoaded) {
         renderColumns();
         if (!document.getElementById('editorModal').classList.contains('hidden')) renderEditorUI();
     }
@@ -2663,6 +2915,9 @@ window.deleteProduct = function(sIdx, pIdx) {
 };
 
 window.saveEditorData = function() {
+    const activeDb = getFirebaseDb();
+    if (!activeDb) return tampilkanToast("Menyambungkan server, coba sesaat lagi...");
+
     const saveNode = editorTargetNode;
     if (saveNode !== activeProductsNode) {
         tampilkanToast("Database aktif berubah!");
@@ -2718,15 +2973,20 @@ window.saveEditorData = function() {
     flagRemovals.forEach(k => { if (!activeNewFlagKeys.has(k) || !flagAdds[k]) finalFlagUpdates[k] = null; });
     Object.keys(flagAdds).forEach(k => { finalFlagUpdates[k] = flagAdds[k]; });
 
-    db.ref(`shopee_affiliate/${saveNode}`).set(cleanStores).then(() => {
+    const gCheckRef = activeDb.ref(`shopee_affiliate/products_db_checked_links`);
+    const nCheckRef = saveNode !== 'products_db' ? activeDb.ref(`shopee_affiliate/${saveNode}_checked_links`) : null;
+    const gFlagRef = activeDb.ref(`shopee_affiliate/products_db_flagged_links`);
+    const nFlagRef = saveNode !== 'products_db' ? activeDb.ref(`shopee_affiliate/${saveNode}_flagged_links`) : null;
+
+    activeDb.ref(`shopee_affiliate/${saveNode}`).set(cleanStores).then(() => {
         const tasks = [];
-        if (Object.keys(finalCheckUpdates).length > 0 && checkRef) {
-            tasks.push(checkRef.update(finalCheckUpdates));
-            if (nodeCheckRef) tasks.push(nodeCheckRef.update(finalCheckUpdates));
+        if (Object.keys(finalCheckUpdates).length > 0) {
+            tasks.push(gCheckRef.update(finalCheckUpdates));
+            if (nCheckRef) tasks.push(nCheckRef.update(finalCheckUpdates));
         }
-        if (Object.keys(finalFlagUpdates).length > 0 && flagRef) {
-            tasks.push(flagRef.update(finalFlagUpdates));
-            if (nodeFlagRef) tasks.push(nodeFlagRef.update(finalFlagUpdates));
+        if (Object.keys(finalFlagUpdates).length > 0) {
+            tasks.push(gFlagRef.update(finalFlagUpdates));
+            if (nFlagRef) tasks.push(nFlagRef.update(finalFlagUpdates));
         }
         return Promise.all(tasks);
     }).then(() => {
@@ -2736,6 +2996,19 @@ window.saveEditorData = function() {
     .finally(() => { if (btnSave) btnSave.disabled = false; });
 };
 
-// ================= EKSEKUSI AWAL =================
-initProductsSync();
-initDbListSync();
+// ================= EKSEKUSI AWAL (REST INSTAN + REALTIME SDK OTOMATIS) =================
+bootstrapFastInitialLoad();
+initFirebaseRealtimeSync();
+document.addEventListener('DOMContentLoaded', initFirebaseRealtimeSync);
+window.addEventListener('load', initFirebaseRealtimeSync);
+
+// Cadangan ringan jika SDK online (defer) selesai tepat setelah DOMContentLoaded di WebView APK
+;(function waitForDeferredFirebaseSdk() {
+    if (isFirebaseRealtimeStarted) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+        tries++;
+        initFirebaseRealtimeSync();
+        if (isFirebaseRealtimeStarted || tries >= 120) clearInterval(timer);
+    }, 100);
+})();
