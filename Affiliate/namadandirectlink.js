@@ -2177,10 +2177,10 @@ window.openQuickAddProductModal = function() {
 
     const targetStoreName = groupedProducts[calc.targetStoreIdx] ? groupedProducts[calc.targetStoreIdx].name : '#1';
     if (calc.maxNum === 0) {
-        hintEl.innerText = `Belum ada produk aktif bernomor. Otomatis mengisi nomor 01 ke toko ${targetStoreName}.`;
+        hintEl.innerText = `Belum ada nomor aktif → Lanjut 01 ke ${targetStoreName}`;
     } else {
         const prevStoreName = groupedProducts[calc.maxNumStoreIdx] ? groupedProducts[calc.maxNumStoreIdx].name : '';
-        hintEl.innerText = `Nomor aktif tertinggi ${String(calc.maxNum).padStart(2, '0')} (${prevStoreName}) → Lanjut nomor ${calc.nextNumStr} ke toko ${targetStoreName}.`;
+        hintEl.innerText = `Tertinggi ${String(calc.maxNum).padStart(2, '0')} (${prevStoreName}) → Lanjut ${calc.nextNumStr} ke ${targetStoreName}`;
     }
 
     document.getElementById('quickAddProductModal').classList.remove('hidden');
