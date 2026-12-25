@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudKu — Penyimpanan Cloud Pribadi</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        }
+      }
+    };
+  </script>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter { animation: slideUpFade 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- HEADER RINGKAS -->
+  <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Brand & Status -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0">
+          <i data-lucide="cloud" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold tracking-tight text-slate-900 dark:text-white leading-none">CloudKu</h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="connectionDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="connectionText" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">Cloud Permanen</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kontrol Kanan -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="adminLoginBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer" title="Masuk Mode Admin">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span>Admin</span>
+        </button>
+
+        <div id="adminControls" class="hidden items-center gap-1.5">
+          <button id="openSettingsBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer" title="Konfigurasi Endpoint & Key">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Konfigurasi</span>
+          </button>
+          <button id="adminLogoutBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/25 transition cursor-pointer" title="Keluar Mode Admin">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Keluar</span>
+          </button>
+        </div>
+
+        <button id="refreshBtn" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer" title="Segarkan" aria-label="Segarkan">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+
+        <button id="themeToggleBtn" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer" title="Ganti Tema" aria-label="Ganti Tema">
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+          <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-indigo-600"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-4 space-y-4">
+
+    <!-- Banner Peringatan Koneksi / CORS -->
+    <section id="corsWarningBanner" class="hidden rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 text-xs text-amber-800 dark:text-amber-300">
+        <i data-lucide="wifi-off" class="w-4 h-4 shrink-0"></i>
+        <span>Koneksi Worker gagal/CORS. Sementara menggunakan <strong>Mode Lokal</strong>.</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="openWorkerGuideBannerBtn" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer">
+          Kode Worker
+        </button>
+        <button id="retryConnectionBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 hover:bg-amber-100/60 transition cursor-pointer">
+          Coba Lagi
+        </button>
+      </div>
+    </section>
+
+    <!-- MENU BAR STORAGE (TOTAL, USED, FREE STORAGE) -->
+    <section aria-label="Informasi Kapasitas Penyimpanan" class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3 space-y-2.5">
+      <div class="grid grid-cols-3 gap-2">
+        <div class="rounded-lg bg-slate-50 dark:bg-slate-800/70 px-2.5 py-2 border border-slate-200/60 dark:border-slate-700/50">
+          <div class="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <i data-lucide="hard-drive" class="w-3 h-3 text-slate-400 shrink-0"></i>
+            <span class="truncate">Total Storage</span>
+          </div>
+          <p id="totalStorageVal" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-0.5 truncate">10 GB</p>
+        </div>
+
+        <div class="rounded-lg bg-indigo-50/70 dark:bg-indigo-500/10 px-2.5 py-2 border border-indigo-200/60 dark:border-indigo-500/20">
+          <div class="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
+            <i data-lucide="database" class="w-3 h-3 shrink-0"></i>
+            <span class="truncate">Used Storage</span>
+          </div>
+          <p id="usedStorageVal" class="text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-300 mt-0.5 truncate">0 B</p>
+        </div>
+
+        <div class="rounded-lg bg-emerald-50/70 dark:bg-emerald-500/10 px-2.5 py-2 border border-emerald-200/60 dark:border-emerald-500/20">
+          <div class="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+            <i data-lucide="check-circle-2" class="w-3 h-3 shrink-0"></i>
+            <span class="truncate">Free Storage</span>
+          </div>
+          <p id="freeStorageVal" class="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 mt-0.5 truncate">10 GB</p>
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-[11px] font-medium">
+          <span class="text-slate-500 dark:text-slate-400">Penggunaan Penyimpanan</span>
+          <span id="storagePercentVal" class="font-semibold text-indigo-600 dark:text-indigo-400">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="storageProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-blue-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bar Pencarian + Tombol Upload (Sekaligus Drop Zone) -->
+    <section id="dropZoneBar" class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-2.5 transition-all">
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Cari file atau tarik file ke sini..."
+            class="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-slate-100/80 dark:bg-slate-800 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 outline-none transition"
+          />
+        </div>
+        <button id="uploadBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shrink-0 transition cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Upload</span>
+        </button>
+        <input type="file" id="hiddenFileInput" class="hidden" multiple />
+      </div>
+
+      <!-- Progress Bar Upload -->
+      <div id="uploadProgressContainer" class="hidden mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+        <div class="flex items-center justify-between text-xs font-medium mb-1">
+          <span id="uploadFileName" class="truncate text-slate-700 dark:text-slate-200">Mengunggah...</span>
+          <span id="uploadPercent" class="text-indigo-600 dark:text-indigo-400 font-semibold">0%</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+          <div id="uploadProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter Kategori (Ukuran Seragam, Favorit Menonjol) & Info Bar -->
+    <section class="space-y-2.5">
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5" role="group" aria-label="Filter Kategori">
+        <button data-cat="all" class="cat-btn w-full h-9 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 truncate border transition bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white cursor-pointer">
+          <span>Semua</span>
+        </button>
+        <button data-cat="starred" class="cat-btn w-full h-9 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 truncate border transition bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-500/40 hover:bg-amber-100 dark:hover:bg-amber-500/20 cursor-pointer">
+          <i data-lucide="star" class="w-3.5 h-3.5 shrink-0 fill-current"></i>
+          <span>Favorit</span>
+          <span id="favCountBadge" class="text-[10px] font-bold opacity-80">(0)</span>
+        </button>
+        <button data-cat="image" class="cat-btn w-full h-9 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 truncate border transition bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <span>Gambar</span>
+        </button>
+        <button data-cat="document" class="cat-btn w-full h-9 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 truncate border transition bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <span>Dokumen</span>
+        </button>
+        <button data-cat="video" class="cat-btn w-full h-9 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 truncate border transition bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <span>Video</span>
+        </button>
+        <button data-cat="other" class="cat-btn w-full h-9 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 truncate border transition bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <span>Lainnya</span>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <span id="storageSummary" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">0 file • 0 favorit</span>
+        <div class="flex items-center bg-slate-200/70 dark:bg-slate-800 p-0.5 rounded-lg">
+          <button id="gridViewBtn" class="p-1.5 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer" title="Tampilan Grid 2 Kolom" aria-label="Grid">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="listViewBtn" class="p-1.5 rounded-md text-slate-500 dark:text-slate-400 cursor-pointer" title="Tampilan Daftar" aria-label="Daftar">
+            <i data-lucide="list" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daftar File -->
+    <section aria-label="Daftar File">
+      <div id="loadingState" class="hidden py-14 text-center">
+        <div class="inline-block w-7 h-7 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2.5">Memuat file...</p>
+      </div>
+
+      <div id="emptyState" class="hidden py-14 px-4 text-center bg-white dark:bg-slate-900/60 rounded-xl border border-slate-200/70 dark:border-slate-800">
+        <div class="w-12 h-12 mx-auto rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mb-2.5">
+          <i data-lucide="folder-open" class="w-6 h-6"></i>
+        </div>
+        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Tidak ada file</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Unggah file baru atau ubah filter kategori dan pencarian.</p>
+      </div>
+
+      <!-- GRID VIEW: 2 KOLOM PER BARIS -->
+      <div id="fileGrid" class="grid grid-cols-2 gap-3"></div>
+
+      <!-- LIST VIEW -->
+      <div id="fileListWrapper" class="hidden bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
+        <div id="fileListBody" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL GANTI NAMA FILE -->
+  <div id="renameModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Ganti Nama File</h2>
+        <button id="closeRenameModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Tutup">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="renameForm" class="p-5 space-y-4">
+        <div>
+          <label for="inputRenameFile" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nama File Baru</label>
+          <input type="text" id="inputRenameFile" required autocomplete="off" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" />
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" id="renameCancelBtn" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" id="renameSubmitBtn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">
+            Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL LOGIN MODE ADMIN (KEYPAD NUMERIK) -->
+  <div id="adminPinModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Login Mode Admin</h2>
+        <button id="closePinModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Tutup">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <div id="pinDisplay" class="w-full h-11 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg font-bold tracking-[0.4em] text-slate-900 dark:text-white select-none">
+            <span class="text-xs font-normal tracking-normal text-slate-400">Masukkan PIN Admin</span>
+          </div>
+          <p id="pinError" class="hidden text-center text-xs font-medium text-rose-600 dark:text-rose-400 mt-1.5">PIN salah. Silakan coba lagi.</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-pin="1" class="pin-key py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base cursor-pointer">1</button>
+          <button type="button" data-pin="2" class="pin-key py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base cursor-pointer">2</button>
+          <button type="button" data-pin="3" class="pin-key py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base cursor-pointer">3</button>
+          <button type="button" data-pin="4" class="pin-key py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base cursor-pointer">4</button>
+          <button type="button" data-pin="5" class="pin-key py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base cursor-pointer">5</button>
+          <button type="button" data-pin="6" class="pin-key py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base cursor-pointer">6</button>
+          <button type="button" data-pin="7" class="pin-key py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base cursor-pointer">7</button>
+          <button type="button" data-pin="8" class="pin-key py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base cursor-pointer">8</button>
+          <button type="button" data-pin="9" class="pin-key py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base cursor-pointer">9</button>
+          <button type="button" id="pinBackspaceBtn" class="py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">Hapus</button>
+          <button type="button" data-pin="0" class="pin-key py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base cursor-pointer">0</button>
+          <button type="button" id="pinSubmitBtn" class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Masuk</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIGURASI ADMIN -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Admin</span>
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white">Konfigurasi Koneksi Cloud</h2>
+        </div>
+        <button id="closeSettingsModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Tutup">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="cloudConfigForm" class="p-5 space-y-3.5">
+        <div>
+          <label for="inputCloudUrl" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Endpoint URL (Worker / Supabase)</label>
+          <input type="url" id="inputCloudUrl" placeholder="https://nama-worker.workers.dev" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" />
+        </div>
+
+        <div>
+          <label for="inputCloudKey" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">API Key / Access Key</label>
+          <div class="relative">
+            <input type="password" id="inputCloudKey" placeholder="Masukkan kunci akses" class="w-full pl-3 pr-10 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" />
+            <button type="button" id="toggleKeyVisBtn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer" title="Tampilkan/Sembunyikan Key">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputBucketName" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Bucket</label>
+            <input type="text" id="inputBucketName" placeholder="cloud" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="inputMaxStorageGb" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Total Storage (GB)</label>
+            <input type="number" id="inputMaxStorageGb" min="0.1" step="0.1" placeholder="10" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="inputNewPin" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ganti PIN Admin (Opsional)</label>
+          <input type="password" id="inputNewPin" inputmode="numeric" pattern="[0-9]*" placeholder="4–12 digit angka" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" />
+        </div>
+
+        <div class="pt-1 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="resetDefaultBtn" class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+              Reset
+            </button>
+            <button type="button" id="openWorkerGuideBtn" class="px-3 py-2 rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 cursor-pointer">
+              Kode Worker
+            </button>
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">
+            Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PRATINJAU FILE (DENGAN GANTI NAMA, UNDUH, HAPUS) -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="min-w-0 pr-3">
+          <h2 id="previewTitle" class="text-sm font-bold text-slate-900 dark:text-white truncate">Pratinjau</h2>
+          <p id="previewMeta" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button id="closePreviewModal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0" aria-label="Tutup">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="previewContent" class="p-4 overflow-auto flex-1 flex items-center justify-center bg-slate-50 dark:bg-slate-950/60 min-h-[240px]"></div>
+
+      <!-- Bar Aksi Preview: Ganti Nama, Unduh, Hapus -->
+      <div class="grid grid-cols-3 gap-2 px-4 py-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <button id="previewRenameBtn" class="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+          <span>Ganti Nama</span>
+        </button>
+        <button id="previewDownloadBtn" class="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Unduh</span>
+        </button>
+        <button id="previewDeleteBtn" class="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/25 transition cursor-pointer">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Hapus</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KODE CLOUDFLARE WORKER (KHUSUS ADMIN) -->
+  <div id="workerGuideModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white">Referensi Kode Cloudflare Worker (Lengkap)</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Binding R2: <code>BUCKET</code> &bull; Variable: <code>AUTH_KEY</code></p>
+        </div>
+        <button id="closeWorkerGuideModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Tutup">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 overflow-auto flex-1 bg-slate-50 dark:bg-slate-950/50">
+        <pre id="workerCodeSnippet" class="text-xs font-mono leading-relaxed p-4 rounded-xl bg-slate-900 text-slate-100 overflow-x-auto border border-slate-800 select-all">const META_KEY = ".cloudku_meta.json";
+
+function jsonResponse(data, status, corsHeaders) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+async function readMeta(bucket) {
+  try {
+    const obj = await bucket.get(META_KEY);
+    if (!obj) return { favorites: [] };
+    const parsed = await obj.json();
+    return { favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [] };
+  } catch {
+    return { favorites: [] };
+  }
+}
+
+async function writeMeta(bucket, meta) {
+  await bucket.put(META_KEY, JSON.stringify({
+    favorites: Array.from(new Set(meta.favorites || [])),
+  }), {
+    httpMetadata: { contentType: "application/json; charset=utf-8" },
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-Auth-Key",
+    };
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeaders });
+    }
+
+    if (url.pathname === "/" &amp;&amp; request.method === "GET") {
+      return jsonResponse({
+        status: "Worker aktif",
+        bucket_terhubung: Boolean(env &amp;&amp; env.BUCKET),
+        auth_key_aktif: Boolean(env &amp;&amp; env.AUTH_KEY),
+        fitur: ["list", "upload", "file", "download", "delete", "rename", "favorite"],
+      }, 200, corsHeaders);
+    }
+
+    if (!env || !env.BUCKET) {
+      return jsonResponse({ error: "Binding R2 'BUCKET' belum terpasang." }, 500, corsHeaders);
+    }
+
+    const expectedKey = env.AUTH_KEY ? String(env.AUTH_KEY) : "";
+    const headerKey = request.headers.get("X-Auth-Key") || "";
+    const queryKey = url.searchParams.get("token") || "";
+
+    if (expectedKey &amp;&amp; headerKey !== expectedKey &amp;&amp; queryKey !== expectedKey) {
+      return jsonResponse({ error: "Kunci akses salah" }, 401, corsHeaders);
+    }
+
+    if (url.pathname === "/api/list" &amp;&amp; request.method === "GET") {
+      const [listed, meta] = await Promise.all([
+        env.BUCKET.list({ limit: 1000 }),
+        readMeta(env.BUCKET),
+      ]);
+      const favSet = new Set(meta.favorites);
+      const files = (listed.objects || [])
+        .filter((obj) =&gt; obj.key !== META_KEY)
+        .map((obj) =&gt; ({
+          key: obj.key,
+          size: obj.size,
+          uploaded: obj.uploaded,
+          starred: favSet.has(obj.key),
+        }));
+      files.sort((a, b) =&gt; new Date(b.uploaded) - new Date(a.uploaded));
+      return jsonResponse({ files, favorites: meta.favorites }, 200, corsHeaders);
+    }
+
+    if (url.pathname === "/api/upload" &amp;&amp; request.method === "PUT") {
+      const fileName = url.searchParams.get("name");
+      if (!fileName || fileName === META_KEY) {
+        return jsonResponse({ error: "Nama file tidak valid" }, 400, corsHeaders);
+      }
+      const contentType = request.headers.get("Content-Type") || "application/octet-stream";
+      await env.BUCKET.put(fileName, request.body || "", { httpMetadata: { contentType } });
+      return jsonResponse({ success: true, key: fileName }, 200, corsHeaders);
+    }
+
+    if (url.pathname === "/api/file" &amp;&amp; request.method === "GET") {
+      const fileName = url.searchParams.get("name");
+      if (!fileName || fileName === META_KEY) {
+        return jsonResponse({ error: "Nama file tidak valid" }, 400, corsHeaders);
+      }
+      const obj = await env.BUCKET.get(fileName);
+      if (!obj) return jsonResponse({ error: "File tidak ditemukan" }, 404, corsHeaders);
+      const headers = new Headers(corsHeaders);
+      obj.writeHttpMetadata(headers);
+      if (!headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/octet-stream");
+      }
+      if (typeof obj.size === "number") {
+        headers.set("Content-Length", String(obj.size));
+      }
+      return new Response(obj.body, { headers });
+    }
+
+    if (url.pathname.startsWith("/api/download/") &amp;&amp; request.method === "GET") {
+      const rawPart = url.pathname.slice("/api/download/".length);
+      let fileName = "";
+      try { fileName = decodeURIComponent(rawPart); } catch {
+        return jsonResponse({ error: "Nama file tidak valid" }, 400, corsHeaders);
+      }
+      if (!fileName || fileName === META_KEY) {
+        return jsonResponse({ error: "Nama file tidak valid" }, 400, corsHeaders);
+      }
+      const obj = await env.BUCKET.get(fileName);
+      if (!obj) return jsonResponse({ error: "File tidak ditemukan" }, 404, corsHeaders);
+      const headers = new Headers(corsHeaders);
+      obj.writeHttpMetadata(headers);
+      if (!headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/octet-stream");
+      }
+      if (typeof obj.size === "number") {
+        headers.set("Content-Length", String(obj.size));
+      }
+      const safeAscii = fileName.replace(/["\\\r\n]/g, "_");
+      headers.set(
+        "Content-Disposition",
+        `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`
+      );
+      return new Response(obj.body, { headers });
+    }
+
+    if (url.pathname === "/api/delete" &amp;&amp; request.method === "DELETE") {
+      const fileName = url.searchParams.get("name");
+      if (!fileName || fileName === META_KEY) {
+        return jsonResponse({ error: "Nama file tidak valid" }, 400, corsHeaders);
+      }
+      await env.BUCKET.delete(fileName);
+      const meta = await readMeta(env.BUCKET);
+      if (meta.favorites.includes(fileName)) {
+        meta.favorites = meta.favorites.filter((f) =&gt; f !== fileName);
+        await writeMeta(env.BUCKET, meta);
+      }
+      return jsonResponse({ success: true, deleted: fileName }, 200, corsHeaders);
+    }
+
+    if (url.pathname === "/api/rename" &amp;&amp; request.method === "POST") {
+      let body = {};
+      try { body = await request.json(); } catch {
+        return jsonResponse({ error: "Format JSON tidak valid" }, 400, corsHeaders);
+      }
+      const oldName = String(body.oldName || "").trim();
+      const newName = String(body.newName || "").trim();
+      if (!oldName || !newName || oldName === META_KEY || newName === META_KEY) {
+        return jsonResponse({ error: "Nama file tidak valid" }, 400, corsHeaders);
+      }
+      if (oldName === newName) {
+        return jsonResponse({ success: true, oldName, newName }, 200, corsHeaders);
+      }
+      const targetExists = await env.BUCKET.head(newName);
+      if (targetExists) {
+        return jsonResponse({ error: "Nama file baru sudah digunakan" }, 409, corsHeaders);
+      }
+      const obj = await env.BUCKET.get(oldName);
+      if (!obj) {
+        return jsonResponse({ error: "File asal tidak ditemukan" }, 404, corsHeaders);
+      }
+      await env.BUCKET.put(newName, obj.body, {
+        httpMetadata: obj.httpMetadata,
+        customMetadata: obj.customMetadata,
+      });
+      await env.BUCKET.delete(oldName);
+      const meta = await readMeta(env.BUCKET);
+      if (meta.favorites.includes(oldName)) {
+        meta.favorites = meta.favorites.map((f) =&gt; (f === oldName ? newName : f));
+        await writeMeta(env.BUCKET, meta);
+      }
+      return jsonResponse({ success: true, oldName, newName }, 200, corsHeaders);
+    }
+
+    if (url.pathname === "/api/favorite" &amp;&amp; request.method === "POST") {
+      let body = {};
+      try { body = await request.json(); } catch {
+        return jsonResponse({ error: "Format JSON tidak valid" }, 400, corsHeaders);
+      }
+      const name = String(body.name || "").trim();
+      if (!name || name === META_KEY) {
+        return jsonResponse({ error: "Nama file tidak valid" }, 400, corsHeaders);
+      }
+      const meta = await readMeta(env.BUCKET);
+      const exists = meta.favorites.includes(name);
+      const nextStarred = typeof body.starred === "boolean" ? body.starred : !exists;
+      if (nextStarred &amp;&amp; !exists) meta.favorites.push(name);
+      else if (!nextStarred &amp;&amp; exists) meta.favorites = meta.favorites.filter((f) =&gt; f !== name);
+      await writeMeta(env.BUCKET, meta);
+      return jsonResponse({
+        success: true,
+        name,
+        starred: nextStarred,
+        favorites: meta.favorites,
+      }, 200, corsHeaders);
+    }
+
+    return jsonResponse({ error: "Endpoint tidak ditemukan" }, 404, corsHeaders);
+  },
+};</pre>
+      </div>
+      <div class="flex justify-end px-5 py-3 border-t border-slate-100 dark:border-slate-800">
+        <button id="copyWorkerCodeBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Salin Kode</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI & STATE
+    // =========================================================================
+    const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+    const DEFAULT_ADMIN_PIN = '123456';
+
+    const PERMANENT_CONFIG = {
+      url: 'https://cloud.masreno6pro.workers.dev',
+      key: '865585',
+      bucket: 'cloud',
+      maxStorageGb: 10,
+    };
+
+    const CAT_BTN_BASE = 'cat-btn w-full h-9 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 truncate border transition cursor-pointer';
+    const CAT_BTN_ACTIVE = `${CAT_BTN_BASE} bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white`;
+    const CAT_BTN_INACTIVE = `${CAT_BTN_BASE} bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800`;
+    const CAT_FAV_ACTIVE = `${CAT_BTN_BASE} bg-amber-500 text-white border-amber-500 dark:bg-amber-500 dark:text-slate-950 dark:border-amber-500`;
+    const CAT_FAV_INACTIVE = `${CAT_BTN_BASE} bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-500/40 hover:bg-amber-100 dark:hover:bg-amber-500/20`;
+
+    function parseSavedMaxGb() {
+      const val = parseFloat(localStorage.getItem('cloudku_max_gb'));
+      return !isNaN(val) && val > 0 ? val : PERMANENT_CONFIG.maxStorageGb;
+    }
+
+    const state = {
+      files: [],
+      category: 'all', // all | starred | image | document | video | other
+      view: 'grid',    // grid | list
+      search: '',
+      provider: 'worker',
+      isOfflineFallback: false,
+      isAdmin: localStorage.getItem('cloudku_is_admin') === 'true',
+      supabaseClient: null,
+      previewFile: null,
+      renameTargetId: null,
+      pinBuffer: '',
+      config: {
+        url: localStorage.getItem('cloudku_url') || PERMANENT_CONFIG.url,
+        key: localStorage.getItem('cloudku_key') || PERMANENT_CONFIG.key,
+        bucket: localStorage.getItem('cloudku_bucket') || PERMANENT_CONFIG.bucket,
+        maxStorageGb: parseSavedMaxGb(),
+      },
+    };
+
+    // =========================================================================
+    // 2. HELPER
+    // =========================================================================
+    function refreshIcons(nodes) {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        nodes ? window.lucide.createIcons({ nodes }) : window.lucide.createIcons();
+      }
+    }
+
+    function getAdminPin() {
+      return localStorage.getItem('cloudku_admin_pin') || DEFAULT_ADMIN_PIN;
+    }
+
+    function getLocalStarredNames() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem('cloudku_starred') || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalStarredNames() {
+      const starredNames = state.files.filter(f => f.starred).map(f => f.name);
+      localStorage.setItem('cloudku_starred', JSON.stringify(starredNames));
+    }
+
+    function getCleanBaseUrl() {
+      return (state.config.url || PERMANENT_CONFIG.url).replace(/\/+$/, '');
+    }
+
+    function getWorkerHeaders(extra = {}) {
+      const headers = { ...extra };
+      if (state.config.key) headers['X-Auth-Key'] = state.config.key;
+      return headers;
+    }
+
+    function appendTokenQuery(urlStr) {
+      if (!state.config.key) return urlStr;
+      const sep = urlStr.includes('?') ? '&' : '?';
+      return `${urlStr}${sep}token=${encodeURIComponent(state.config.key)}`;
+    }
+
+    function buildWorkerFileUrl(name) {
+      return appendTokenQuery(`${getCleanBaseUrl()}/api/file?name=${encodeURIComponent(name)}`);
+    }
+
+    function buildWorkerDownloadUrl(name) {
+      return appendTokenQuery(`${getCleanBaseUrl()}/api/download/${encodeURIComponent(name)}`);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
+      return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+    }
+
+    function formatDate(dateStr) {
+      try {
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return '-';
+        return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: '2-digit' });
+      } catch {
+        return '-';
+      }
+    }
+
+    function detectCategory(fileName, mimeType) {
+      const ext = (fileName || '').split('.').pop().toLowerCase();
+      const mime = (mimeType || '').toLowerCase();
+      if (mime.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext)) return 'image';
+      if (mime.startsWith('video/') || ['mp4', 'webm', 'mov', 'avi', 'mkv'].includes(ext)) return 'video';
+      if (mime.includes('pdf') || mime.includes('document') || mime.includes('text') || ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv', 'json'].includes(ext)) return 'document';
+      return 'other';
+    }
+
+    function getFileIconMeta(category) {
+      const map = {
+        image: { icon: 'image', bg: 'bg-sky-50 dark:bg-sky-500/15', color: 'text-sky-600 dark:text-sky-400' },
+        document: { icon: 'file-text', bg: 'bg-indigo-50 dark:bg-indigo-500/15', color: 'text-indigo-600 dark:text-indigo-400' },
+        video: { icon: 'film', bg: 'bg-rose-50 dark:bg-rose-500/15', color: 'text-rose-600 dark:text-rose-400' },
+        other: { icon: 'file', bg: 'bg-slate-100 dark:bg-slate-800', color: 'text-slate-500 dark:text-slate-400' },
+      };
+      return map[category] || map.other;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const styles = {
+        success: 'bg-slate-900 text-white dark:bg-white dark:text-slate-900',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-indigo-600 text-white',
+      };
+      const toast = document.createElement('div');
+      toast.className = `toast-enter pointer-events-auto px-3.5 py-2.5 rounded-xl shadow-lg text-xs font-semibold ${styles[type] || styles.success}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => toast.remove(), 200);
+      }, 3000);
+    }
+
+    function closeAllFileMenus() {
+      document.querySelectorAll('.file-menu').forEach(m => m.classList.add('hidden'));
+    }
+
+    function updateCategoryButtonsUI() {
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const isFav = btn.dataset.cat === 'starred';
+        const isActive = btn.dataset.cat === state.category;
+        if (isFav) {
+          btn.className = isActive ? CAT_FAV_ACTIVE : CAT_FAV_INACTIVE;
+        } else {
+          btn.className = isActive ? CAT_BTN_ACTIVE : CAT_BTN_INACTIVE;
+        }
+      });
+    }
+
+    function updateStorageMenuBar() {
+      const totalBytes = (state.config.maxStorageGb || PERMANENT_CONFIG.maxStorageGb) * 1024 * 1024 * 1024;
+      const usedBytes = state.files.reduce((acc, f) => acc + (f.size || 0), 0);
+      const freeBytes = Math.max(0, totalBytes - usedBytes);
+      const rawPct = totalBytes > 0 ? (usedBytes / totalBytes) * 100 : 0;
+      const clampedPct = Math.min(100, Math.max(0, rawPct));
+      const pctText = usedBytes > 0 && rawPct < 0.1 ? '< 0.1%' : `${clampedPct.toFixed(1)}%`;
+
+      document.getElementById('totalStorageVal').textContent = formatBytes(totalBytes);
+      document.getElementById('usedStorageVal').textContent = formatBytes(usedBytes);
+      document.getElementById('freeStorageVal').textContent = formatBytes(freeBytes);
+
+      const pctEl = document.getElementById('storagePercentVal');
+      const barEl = document.getElementById('storageProgressBar');
+      pctEl.textContent = pctText;
+      barEl.style.width = `${usedBytes > 0 ? Math.max(1.5, clampedPct) : 0}%`;
+
+      if (clampedPct >= 90) {
+        barEl.className = 'h-full bg-gradient-to-r from-rose-500 to-red-600 rounded-full transition-all duration-500';
+        pctEl.className = 'font-semibold text-rose-600 dark:text-rose-400';
+      } else if (clampedPct >= 75) {
+        barEl.className = 'h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500';
+        pctEl.className = 'font-semibold text-amber-600 dark:text-amber-400';
+      } else {
+        barEl.className = 'h-full bg-gradient-to-r from-indigo-500 to-blue-500 rounded-full transition-all duration-500';
+        pctEl.className = 'font-semibold text-indigo-600 dark:text-indigo-400';
+      }
+    }
+
+    // =========================================================================
+    // 3. MODE ADMIN
+    // =========================================================================
+    function syncAdminUI() {
+      const loginBtn = document.getElementById('adminLoginBtn');
+      const controls = document.getElementById('adminControls');
+      const bannerWorkerBtn = document.getElementById('openWorkerGuideBannerBtn');
+
+      loginBtn.classList.toggle('hidden', state.isAdmin);
+      controls.classList.toggle('hidden', !state.isAdmin);
+      controls.classList.toggle('flex', state.isAdmin);
+      if (bannerWorkerBtn) {
+        bannerWorkerBtn.classList.toggle('hidden', !state.isAdmin);
+      }
+    }
+
+    function updatePinDisplay() {
+      const el = document.getElementById('pinDisplay');
+      if (!state.pinBuffer) {
+        el.innerHTML = '<span class="text-xs font-normal tracking-normal text-slate-400">Masukkan PIN Admin</span>';
+      } else {
+        el.textContent = '•'.repeat(state.pinBuffer.length);
+      }
+    }
+
+    function openPinModal() {
+      state.pinBuffer = '';
+      updatePinDisplay();
+      document.getElementById('pinError').classList.add('hidden');
+      const modal = document.getElementById('adminPinModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePinModal() {
+      const modal = document.getElementById('adminPinModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.pinBuffer = '';
+    }
+
+    function verifyAdminPin() {
+      if (state.pinBuffer === getAdminPin()) {
+        state.isAdmin = true;
+        localStorage.setItem('cloudku_is_admin', 'true');
+        syncAdminUI();
+        closePinModal();
+        showToast('Mode Admin aktif.', 'info');
+      } else {
+        state.pinBuffer = '';
+        updatePinDisplay();
+        document.getElementById('pinError').classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      state.isAdmin = false;
+      localStorage.removeItem('cloudku_is_admin');
+      syncAdminUI();
+      closeSettings();
+      closeWorkerGuide();
+      showToast('Keluar dari Mode Admin.', 'info');
+    }
+
+    function openSettings() {
+      if (!state.isAdmin) {
+        openPinModal();
+        return;
+      }
+      document.getElementById('inputCloudUrl').value = state.config.url;
+      document.getElementById('inputCloudKey').value = state.config.key;
+      document.getElementById('inputCloudKey').type = 'password';
+      document.getElementById('inputBucketName').value = state.config.bucket || PERMANENT_CONFIG.bucket;
+      document.getElementById('inputMaxStorageGb').value = state.config.maxStorageGb || PERMANENT_CONFIG.maxStorageGb;
+      document.getElementById('inputNewPin').value = '';
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettings() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openWorkerGuide() {
+      if (!state.isAdmin) {
+        openPinModal();
+        return;
+      }
+      const modal = document.getElementById('workerGuideModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWorkerGuide() {
+      const modal = document.getElementById('workerGuideModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 4. INTEGRASI CLOUD (CLOUDFLARE WORKER & SUPABASE)
+    // =========================================================================
+    function updateConnectionBadge(connected, label = 'Cloud Permanen') {
+      const dot = document.getElementById('connectionDot');
+      const text = document.getElementById('connectionText');
+      const banner = document.getElementById('corsWarningBanner');
+
+      banner.classList.toggle('hidden', connected);
+      dot.className = connected
+        ? 'w-2 h-2 rounded-full bg-emerald-500'
+        : 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+      text.textContent = connected ? label : 'Mode Lokal';
+    }
+
+    async function initStorage() {
+      const { url, key } = state.config;
+      if (url.includes('supabase.co') && url && key && window.supabase) {
+        try {
+          state.supabaseClient = window.supabase.createClient(url, key);
+          state.provider = 'supabase';
+          updateConnectionBadge(true, 'Supabase');
+          await loadFilesFromSupabase();
+          return;
+        } catch (err) {
+          showToast('Gagal terhubung ke Supabase: ' + err.message, 'error');
+        }
+      }
+      state.provider = 'worker';
+      state.supabaseClient = null;
+      await loadFilesFromWorker();
+    }
+
+    async function loadFilesFromWorker() {
+      const loadingEl = document.getElementById('loadingState');
+      loadingEl.classList.remove('hidden');
+      try {
+        const baseUrl = getCleanBaseUrl();
+        const res = await fetch(`${baseUrl}/api/list`, {
+          method: 'GET',
+          mode: 'cors',
+          headers: getWorkerHeaders(),
+        });
+
+        if (!res.ok) {
+          let msg = `HTTP ${res.status}`;
+          try { const j = await res.json(); if (j && j.error) msg = j.error; } catch {}
+          throw new Error(msg);
+        }
+
+        const payload = await res.json();
+        const rawList = Array.isArray(payload) ? payload : (payload.files || payload.objects || payload.data || []);
+        const hasCloudFavorites = Array.isArray(payload.favorites);
+        const favSet = new Set(hasCloudFavorites ? payload.favorites : getLocalStarredNames());
+
+        state.isOfflineFallback = false;
+        state.files = rawList.map((item, idx) => {
+          const name = String(item.key || item.name || item.filename || `file-${idx}`);
+          const mime = String(item.type || item.contentType || (item.httpMetadata && item.httpMetadata.contentType) || '');
+          const isStarred = typeof item.starred === 'boolean' ? item.starred : favSet.has(name);
+          return {
+            id: String(item.id || name),
+            name,
+            size: Number(item.size || 0),
+            type: mime,
+            category: detectCategory(name, mime),
+            createdAt: item.uploaded || item.createdAt || item.created_at || new Date().toISOString(),
+            starred: isStarred,
+            url: item.url || buildWorkerFileUrl(name),
+          };
+        });
+
+        saveLocalStarredNames();
+        updateConnectionBadge(true, 'Cloud Permanen');
+      } catch (err) {
+        state.isOfflineFallback = true;
+        updateConnectionBadge(false);
+        showToast('Worker tidak terjangkau: ' + err.message, 'error');
+      } finally {
+        loadingEl.classList.add('hidden');
+        renderAll();
+      }
+    }
+
+    async function loadFilesFromSupabase() {
+      const loadingEl = document.getElementById('loadingState');
+      loadingEl.classList.remove('hidden');
+      try {
+        const { data, error } = await state.supabaseClient.storage
+          .from(state.config.bucket)
+          .list('', { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
+        if (error) throw error;
+
+        const starredSet = new Set(getLocalStarredNames());
+        state.isOfflineFallback = false;
+        state.files = (data || [])
+          .filter(item => item.name !== '.emptyFolderPlaceholder')
+          .map(item => {
+            const mime = (item.metadata && item.metadata.mimetype) || '';
+            const { data: pubData } = state.supabaseClient.storage.from(state.config.bucket).getPublicUrl(item.name);
+            return {
+              id: String(item.id || item.name),
+              name: item.name,
+              size: (item.metadata && item.metadata.size) || 0,
+              type: mime,
+              category: detectCategory(item.name, mime),
+              createdAt: item.created_at || new Date().toISOString(),
+              starred: starredSet.has(item.name),
+              url: (pubData && pubData.publicUrl) || null,
+            };
+          });
+        updateConnectionBadge(true, 'Supabase');
+      } catch (err) {
+        updateConnectionBadge(false);
+        showToast('Gagal memuat Supabase: ' + err.message, 'error');
+      } finally {
+        loadingEl.classList.add('hidden');
+        renderAll();
+      }
+    }
+
+    async function handleFileUpload(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      const wrap = document.getElementById('uploadProgressContainer');
+      const bar = document.getElementById('uploadProgressBar');
+      const nameEl = document.getElementById('uploadFileName');
+      const pctEl = document.getElementById('uploadPercent');
+      wrap.classList.remove('hidden');
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (file.size > MAX_UPLOAD_BYTES) {
+          showToast(`"${file.name}" melebihi 50 MB.`, 'error');
+          continue;
+        }
+
+        nameEl.textContent = `Mengunggah: ${file.name}`;
+        bar.style.width = '35%';
+        pctEl.textContent = '35%';
+
+        if (state.provider === 'supabase' && state.supabaseClient) {
+          try {
+            const uniqueName = `${Date.now()}_${file.name.replace(/\s+/g, '-')}`;
+            const { error } = await state.supabaseClient.storage.from(state.config.bucket).upload(uniqueName, file, { upsert: false });
+            if (error) throw error;
+            bar.style.width = '100%';
+            pctEl.textContent = '100%';
+            showToast(`"${file.name}" berhasil diunggah.`);
+          } catch (err) {
+            showToast(`Gagal unggah "${file.name}": ${err.message}`, 'error');
+          }
+        } else if (state.isOfflineFallback) {
+          state.files.unshift({
+            id: `local-${Date.now()}-${i}`,
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            category: detectCategory(file.name, file.type),
+            createdAt: new Date().toISOString(),
+            starred: false,
+            url: URL.createObjectURL(file),
+            isLocal: true,
+          });
+          bar.style.width = '100%';
+          pctEl.textContent = '100%';
+          showToast(`"${file.name}" disimpan lokal.`, 'info');
+        } else {
+          try {
+            const baseUrl = getCleanBaseUrl();
+            const safeName = file.name.replace(/\s+/g, '-');
+            bar.style.width = '65%';
+            pctEl.textContent = '65%';
+
+            const res = await fetch(`${baseUrl}/api/upload?name=${encodeURIComponent(safeName)}`, {
+              method: 'PUT',
+              mode: 'cors',
+              headers: getWorkerHeaders({ 'Content-Type': file.type || 'application/octet-stream' }),
+              body: file,
+            });
+            if (!res.ok) {
+              let msg = `HTTP ${res.status}`;
+              try { const j = await res.json(); if (j && j.error) msg = j.error; } catch {}
+              throw new Error(msg);
+            }
+            bar.style.width = '100%';
+            pctEl.textContent = '100%';
+            showToast(`"${file.name}" berhasil diunggah.`);
+          } catch (err) {
+            showToast(`Gagal unggah "${file.name}": ${err.message}`, 'error');
+          }
+        }
+      }
+
+      setTimeout(async () => {
+        wrap.classList.add('hidden');
+        bar.style.width = '0%';
+        if (state.isOfflineFallback) renderAll();
+        else if (state.provider === 'supabase') await loadFilesFromSupabase();
+        else await loadFilesFromWorker();
+      }, 400);
+    }
+
+    // =========================================================================
+    // 5. AKSI FILE (FAVORIT CLOUD, GANTI NAMA CLOUD, PRATINJAU, UNDUH LANGSUNG, HAPUS)
+    // =========================================================================
+    async function toggleStar(fileId) {
+      const file = state.files.find(f => f.id === fileId);
+      if (!file) return;
+
+      const prevStarred = file.starred;
+      const nextStarred = !prevStarred;
+      file.starred = nextStarred;
+      saveLocalStarredNames();
+      renderAll();
+
+      if (state.provider === 'worker' && !state.isOfflineFallback && !file.isLocal) {
+        try {
+          const res = await fetch(`${getCleanBaseUrl()}/api/favorite`, {
+            method: 'POST',
+            mode: 'cors',
+            headers: getWorkerHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ name: file.name, starred: nextStarred }),
+          });
+
+          if (res.status === 404) {
+            showToast('Tersimpan lokal. Deploy ulang Worker agar Favorit tersimpan di Cloudflare.', 'info');
+            return;
+          }
+          if (!res.ok) {
+            let msg = `HTTP ${res.status}`;
+            try { const j = await res.json(); if (j && j.error) msg = j.error; } catch {}
+            throw new Error(msg);
+          }
+
+          showToast(nextStarred ? 'Disimpan ke Favorit (Cloudflare).' : 'Dihapus dari Favorit (Cloudflare).', 'info');
+        } catch (err) {
+          file.starred = prevStarred;
+          saveLocalStarredNames();
+          renderAll();
+          showToast('Gagal menyimpan Favorit ke Cloudflare: ' + err.message, 'error');
+        }
+      } else {
+        showToast(nextStarred ? 'Ditambahkan ke Favorit.' : 'Dihapus dari Favorit.', 'info');
+      }
+    }
+
+    function openRenameModal(fileId) {
+      closeAllFileMenus();
+      const file = state.files.find(f => f.id === fileId);
+      if (!file) return;
+      state.renameTargetId = file.id;
+
+      const input = document.getElementById('inputRenameFile');
+      input.value = file.name;
+
+      const modal = document.getElementById('renameModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      setTimeout(() => {
+        input.focus();
+        const dotIdx = file.name.lastIndexOf('.');
+        if (dotIdx > 0) input.setSelectionRange(0, dotIdx);
+        else input.select();
+      }, 30);
+    }
+
+    function closeRenameModal() {
+      const modal = document.getElementById('renameModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.renameTargetId = null;
+    }
+
+    async function submitRename(newRawName) {
+      const file = state.files.find(f => f.id === state.renameTargetId);
+      if (!file) return;
+
+      const newName = String(newRawName || '').trim().replace(/[\\/]/g, '-');
+      if (!newName) {
+        showToast('Nama file tidak boleh kosong.', 'error');
+        return;
+      }
+      if (newName === file.name) {
+        closeRenameModal();
+        return;
+      }
+
+      const submitBtn = document.getElementById('renameSubmitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Menyimpan...';
+
+      const oldId = file.id;
+      const oldName = file.name;
+
+      try {
+        if (file.isLocal || state.isOfflineFallback) {
+          file.name = newName;
+          file.category = detectCategory(newName, file.type);
+          saveLocalStarredNames();
+          showToast('Nama file berhasil diubah.');
+        } else if (state.provider === 'supabase' && state.supabaseClient) {
+          const { error } = await state.supabaseClient.storage
+            .from(state.config.bucket)
+            .move(oldName, newName);
+          if (error) throw error;
+
+          const { data: pubData } = state.supabaseClient.storage
+            .from(state.config.bucket)
+            .getPublicUrl(newName);
+
+          file.id = newName;
+          file.name = newName;
+          file.category = detectCategory(newName, file.type);
+          file.url = (pubData && pubData.publicUrl) || file.url;
+          saveLocalStarredNames();
+          showToast('Nama file diperbarui di Supabase.');
+        } else {
+          const res = await fetch(`${getCleanBaseUrl()}/api/rename`, {
+            method: 'POST',
+            mode: 'cors',
+            headers: getWorkerHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ oldName, newName }),
+          });
+
+          if (res.status === 404) {
+            let errText = 'Endpoint /api/rename belum aktif. Deploy ulang Worker dari Mode Admin.';
+            try {
+              const j = await res.json();
+              if (j && j.error && j.error !== 'Endpoint tidak ditemukan') errText = j.error;
+            } catch {}
+            throw new Error(errText);
+          }
+
+          if (!res.ok) {
+            let msg = `HTTP ${res.status}`;
+            try { const j = await res.json(); if (j && j.error) msg = j.error; } catch {}
+            throw new Error(msg);
+          }
+
+          file.id = newName;
+          file.name = newName;
+          file.category = detectCategory(newName, file.type);
+          file.url = buildWorkerFileUrl(newName);
+          saveLocalStarredNames();
+          showToast('Nama file diperbarui di Cloudflare.');
+        }
+
+        if (state.previewFile && state.previewFile.id === oldId) {
+          state.previewFile = file;
+          document.getElementById('previewTitle').textContent = file.name;
+          document.getElementById('previewMeta').textContent = `${formatBytes(file.size)} • ${formatDate(file.createdAt)}`;
+        }
+
+        closeRenameModal();
+        renderAll();
+      } catch (err) {
+        showToast('Gagal ganti nama: ' + err.message, 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Simpan';
+      }
+    }
+
+    async function downloadFile(fileId) {
+      const file = state.files.find(f => f.id === fileId);
+      if (!file) return;
+
+      const triggerDirectDownload = (url, filename) => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+
+      if (file.isLocal && file.url) {
+        triggerDirectDownload(file.url, file.name);
+        showToast(`Mengunduh "${file.name}"...`);
+        return;
+      }
+
+      if (state.provider === 'supabase' && state.supabaseClient) {
+        const { data } = state.supabaseClient.storage
+          .from(state.config.bucket)
+          .getPublicUrl(file.name, { download: file.name });
+        if (data && data.publicUrl) {
+          triggerDirectDownload(data.publicUrl, file.name);
+          showToast(`Mengunduh "${file.name}"...`);
+        } else {
+          showToast('Gagal membuat tautan unduh Supabase.', 'error');
+        }
+        return;
+      }
+
+      const downloadUrl = buildWorkerDownloadUrl(file.name);
+      triggerDirectDownload(downloadUrl, file.name);
+      showToast(`Mengunduh "${file.name}"...`);
+    }
+
+    async function deleteFile(fileId) {
+      const file = state.files.find(f => f.id === fileId);
+      if (!file) return;
+      if (!confirm(`Hapus permanen "${file.name}"?`)) return;
+
+      const finishDelete = () => {
+        state.files = state.files.filter(f => f.id !== fileId);
+        saveLocalStarredNames();
+        if (state.previewFile && state.previewFile.id === fileId) closePreview();
+        showToast(`"${file.name}" dihapus.`);
+        renderAll();
+      };
+
+      if (file.isLocal || state.isOfflineFallback) {
+        finishDelete();
+        return;
+      }
+
+      if (state.provider === 'supabase' && state.supabaseClient) {
+        try {
+          const { error } = await state.supabaseClient.storage.from(state.config.bucket).remove([file.name]);
+          if (error) throw error;
+          finishDelete();
+        } catch (err) {
+          showToast('Gagal menghapus: ' + err.message, 'error');
+        }
+        return;
+      }
+
+      try {
+        const baseUrl = getCleanBaseUrl();
+        const encoded = encodeURIComponent(file.name);
+        const candidates = [
+          `${baseUrl}/api/delete?name=${encoded}`,
+          `${baseUrl}/api/file?name=${encoded}`,
+          `${baseUrl}/${encoded}`,
+        ];
+        let res = null;
+        for (const u of candidates) {
+          const attempt = await fetch(u, { method: 'DELETE', mode: 'cors', headers: getWorkerHeaders() });
+          if (attempt.ok) { res = attempt; break; }
+        }
+        if (!res) throw new Error('Gagal menghapus di Worker.');
+        finishDelete();
+      } catch (err) {
+        showToast('Gagal menghapus: ' + err.message, 'error');
+      }
+    }
+
+    function openPreview(fileId) {
+      closeAllFileMenus();
+      const file = state.files.find(f => f.id === fileId);
+      if (!file) return;
+      state.previewFile = file;
+
+      document.getElementById('previewTitle').textContent = file.name;
+      document.getElementById('previewMeta').textContent = `${formatBytes(file.size)} • ${formatDate(file.createdAt)}`;
+      const contentEl = document.getElementById('previewContent');
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      if (file.category === 'image' && file.url) {
+        contentEl.innerHTML = `<img src="${escapeHtml(file.url)}" alt="${escapeHtml(file.name)}" class="max-h-[60vh] max-w-full rounded-xl object-contain" />`;
+      } else if (file.category === 'video' && file.url) {
+        contentEl.innerHTML = `<video src="${escapeHtml(file.url)}" controls class="max-h-[60vh] max-w-full rounded-xl"></video>`;
+      } else if (['mp3', 'wav', 'ogg', 'm4a'].includes(ext) && file.url) {
+        contentEl.innerHTML = `<audio src="${escapeHtml(file.url)}" controls class="w-full max-w-md"></audio>`;
+      } else if (ext === 'pdf' && file.url) {
+        contentEl.innerHTML = `<iframe src="${escapeHtml(file.url)}" class="w-full h-[60vh] rounded-xl border border-slate-200 dark:border-slate-800" title="Pratinjau PDF"></iframe>`;
+      } else {
+        const meta = getFileIconMeta(file.category);
+        contentEl.innerHTML = `
+          <div class="text-center py-6 space-y-2.5">
+            <div class="w-14 h-14 mx-auto rounded-2xl ${meta.bg} ${meta.color} flex items-center justify-center">
+              <i data-lucide="${meta.icon}" class="w-7 h-7"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(file.name)}</p>
+            <p class="text-xs text-slate-500">Pratinjau tidak tersedia. Gunakan tombol Unduh di bawah.</p>
+          </div>
+        `;
+      }
+
+      const modal = document.getElementById('previewModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      refreshIcons([contentEl]);
+    }
+
+    function closePreview() {
+      const modal = document.getElementById('previewModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('previewContent').innerHTML = '';
+      state.previewFile = null;
+    }
+
+    // =========================================================================
+    // 6. RENDER UI
+    // =========================================================================
+    function getFilteredFiles() {
+      return state.files.filter(f => {
+        if (state.category === 'starred') {
+          if (!f.starred) return false;
+        } else if (state.category !== 'all' && f.category !== state.category) {
+          return false;
+        }
+        if (state.search && !f.name.toLowerCase().includes(state.search.toLowerCase())) return false;
+        return true;
+      }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+
+    function renderAll() {
+      updateStorageMenuBar();
+
+      const starredCount = state.files.filter(f => f.starred).length;
+      document.getElementById('storageSummary').textContent = `${state.files.length} file • ${starredCount} favorit`;
+      document.getElementById('favCountBadge').textContent = `(${starredCount})`;
+
+      const filtered = getFilteredFiles();
+      const gridEl = document.getElementById('fileGrid');
+      const listWrap = document.getElementById('fileListWrapper');
+      const listBody = document.getElementById('fileListBody');
+      const emptyEl = document.getElementById('emptyState');
+
+      if (!filtered.length) {
+        gridEl.innerHTML = '';
+        listBody.innerHTML = '';
+        gridEl.classList.add('hidden');
+        listWrap.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+
+      if (state.view === 'grid') {
+        gridEl.classList.remove('hidden');
+        listWrap.classList.add('hidden');
+        gridEl.innerHTML = filtered.map(file => {
+          const safeId = escapeHtml(file.id);
+          const safeName = escapeHtml(file.name);
+          const meta = getFileIconMeta(file.category);
+          const thumbHtml = (file.category === 'image' && file.url)
+            ? `<img src="${escapeHtml(file.url)}" alt="${safeName}" loading="lazy" class="w-full h-28 sm:h-36 object-cover" />`
+            : `<div class="w-full h-28 sm:h-36 flex items-center justify-center ${meta.bg} ${meta.color}"><i data-lucide="${meta.icon}" class="w-8 h-8"></i></div>`;
+
+          return `
+            <article class="relative bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 flex flex-col">
+              <!-- Tombol Titik 3 di Pojok Kanan Atas (Khusus Ganti Nama) -->
+              <button data-action="menu" data-id="${safeId}" class="absolute top-2 right-2 z-10 p-1.5 rounded-lg bg-white/90 dark:bg-slate-900/90 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 shadow-sm backdrop-blur-sm transition cursor-pointer" title="Opsi" aria-label="Opsi File">
+                <i data-lucide="more-vertical" class="w-3.5 h-3.5"></i>
+              </button>
+              <div data-menu-id="${safeId}" class="file-menu hidden absolute top-10 right-2 z-20 w-36 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg p-1">
+                <button data-action="rename" data-id="${safeId}" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5 text-indigo-500"></i>
+                  <span>Ganti Nama</span>
+                </button>
+              </div>
+
+              <div data-action="preview" data-id="${safeId}" class="cursor-pointer bg-slate-100 dark:bg-slate-800 overflow-hidden rounded-t-xl">
+                ${thumbHtml}
+              </div>
+
+              <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                <div data-action="preview" data-id="${safeId}" class="cursor-pointer min-w-0">
+                  <h3 class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 truncate" title="${safeName}">${safeName}</h3>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${formatBytes(file.size)} • ${formatDate(file.createdAt)}</p>
+                </div>
+                <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-slate-100 dark:border-slate-800">
+                  <button data-action="star" data-id="${safeId}" class="p-1.5 rounded-lg ${file.starred ? 'text-amber-500 bg-amber-50 dark:bg-amber-500/10' : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800'} transition cursor-pointer" title="${file.starred ? 'Hapus Favorit' : 'Tandai Favorit'}">
+                    <i data-lucide="star" class="w-3.5 h-3.5 ${file.starred ? 'fill-amber-500' : ''}"></i>
+                  </button>
+                  <div class="flex items-center gap-1">
+                    <button data-action="download" data-id="${safeId}" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 cursor-pointer" title="Unduh">
+                      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button data-action="delete" data-id="${safeId}" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer" title="Hapus">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      } else {
+        gridEl.classList.add('hidden');
+        listWrap.classList.remove('hidden');
+        listBody.innerHTML = filtered.map(file => {
+          const safeId = escapeHtml(file.id);
+          const safeName = escapeHtml(file.name);
+          const meta = getFileIconMeta(file.category);
+          return `
+            <div class="relative flex items-center justify-between gap-3 px-3.5 py-2.5 first:rounded-t-xl last:rounded-b-xl hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <div data-action="preview" data-id="${safeId}" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                <div class="w-8 h-8 rounded-lg ${meta.bg} ${meta.color} flex items-center justify-center shrink-0">
+                  <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">${safeName}</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">${formatBytes(file.size)} • ${formatDate(file.createdAt)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-action="star" data-id="${safeId}" class="p-1.5 rounded-lg ${file.starred ? 'text-amber-500 bg-amber-50 dark:bg-amber-500/10' : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800'} transition cursor-pointer" title="${file.starred ? 'Hapus Favorit' : 'Tandai Favorit'}">
+                  <i data-lucide="star" class="w-4 h-4 ${file.starred ? 'fill-amber-500' : ''}"></i>
+                </button>
+                <button data-action="download" data-id="${safeId}" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 cursor-pointer" title="Unduh">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                </button>
+                <button data-action="delete" data-id="${safeId}" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer" title="Hapus">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+                <!-- Titik 3 Khusus Ganti Nama -->
+                <div class="relative">
+                  <button data-action="menu" data-id="${safeId}" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" title="Opsi" aria-label="Opsi File">
+                    <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                  </button>
+                  <div data-menu-id="${safeId}" class="file-menu hidden absolute right-0 top-9 z-20 w-36 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg p-1">
+                    <button data-action="rename" data-id="${safeId}" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5 text-indigo-500"></i>
+                      <span>Ganti Nama</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS & INIT
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tema
+      const savedTheme = localStorage.getItem('cloudku_theme');
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('cloudku_theme', isDark ? 'dark' : 'light');
+      });
+
+      // Tutup dropdown titik 3 saat klik di luar
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-action="menu"]') && !e.target.closest('.file-menu')) {
+          closeAllFileMenus();
+        }
+      });
+
+      // Event Delegation Daftar File
+      const handleFileClick = (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const { action, id } = target.dataset;
+
+        if (action === 'menu') {
+          e.stopPropagation();
+          const container = target.closest('article') || target.parentElement;
+          const menuEl = container.querySelector('.file-menu');
+          const wasHidden = menuEl && menuEl.classList.contains('hidden');
+          closeAllFileMenus();
+          if (menuEl && wasHidden) menuEl.classList.remove('hidden');
+          return;
+        }
+        if (action === 'rename') openRenameModal(id);
+        else if (action === 'preview') openPreview(id);
+        else if (action === 'star') toggleStar(id);
+        else if (action === 'download') downloadFile(id);
+        else if (action === 'delete') deleteFile(id);
+      };
+      document.getElementById('fileGrid').addEventListener('click', handleFileClick);
+      document.getElementById('fileListBody').addEventListener('click', handleFileClick);
+
+      // Filter Kategori
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.category = btn.dataset.cat;
+          updateCategoryButtonsUI();
+          renderAll();
+        });
+      });
+
+      // Pencarian & Refresh
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.search = e.target.value.trim();
+        renderAll();
+      });
+      document.getElementById('refreshBtn').addEventListener('click', () => initStorage());
+      document.getElementById('retryConnectionBtn').addEventListener('click', () => initStorage());
+
+      // View Toggle
+      const gridBtn = document.getElementById('gridViewBtn');
+      const listBtn = document.getElementById('listViewBtn');
+      const setView = (v) => {
+        state.view = v;
+        gridBtn.className = v === 'grid'
+          ? 'p-1.5 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
+          : 'p-1.5 rounded-md text-slate-500 dark:text-slate-400 cursor-pointer';
+        listBtn.className = v === 'list'
+          ? 'p-1.5 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer'
+          : 'p-1.5 rounded-md text-slate-500 dark:text-slate-400 cursor-pointer';
+        renderAll();
+      };
+      gridBtn.addEventListener('click', () => setView('grid'));
+      listBtn.addEventListener('click', () => setView('list'));
+
+      // Upload & Drag-and-Drop
+      const hiddenInput = document.getElementById('hiddenFileInput');
+      const dropZoneBar = document.getElementById('dropZoneBar');
+      document.getElementById('uploadBtn').addEventListener('click', () => hiddenInput.click());
+      hiddenInput.addEventListener('change', (e) => {
+        handleFileUpload(e.target.files);
+        hiddenInput.value = '';
+      });
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropZoneBar.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZoneBar.classList.add('border-indigo-500', 'ring-2', 'ring-indigo-500/20');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dropZoneBar.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZoneBar.classList.remove('border-indigo-500', 'ring-2', 'ring-indigo-500/20');
+        });
+      });
+      dropZoneBar.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) handleFileUpload(e.dataTransfer.files);
+      });
+
+      // Modal Ganti Nama
+      document.getElementById('closeRenameModal').addEventListener('click', closeRenameModal);
+      document.getElementById('renameCancelBtn').addEventListener('click', closeRenameModal);
+      document.getElementById('renameForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await submitRename(document.getElementById('inputRenameFile').value);
+      });
+
+      // Mode Admin & Keypad PIN
+      document.getElementById('adminLoginBtn').addEventListener('click', openPinModal);
+      document.getElementById('closePinModal').addEventListener('click', closePinModal);
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('adminLogoutBtn').addEventListener('click', logoutAdmin);
+
+      document.querySelectorAll('.pin-key').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.pinBuffer.length < 12) {
+            state.pinBuffer += btn.dataset.pin;
+            document.getElementById('pinError').classList.add('hidden');
+            updatePinDisplay();
+          }
+        });
+      });
+      document.getElementById('pinBackspaceBtn').addEventListener('click', () => {
+        state.pinBuffer = state.pinBuffer.slice(0, -1);
+        updatePinDisplay();
+      });
+      document.getElementById('pinSubmitBtn').addEventListener('click', verifyAdminPin);
+
+      document.addEventListener('keydown', (e) => {
+        const pinOpen = !document.getElementById('adminPinModal').classList.contains('hidden');
+        if (pinOpen) {
+          if (/^[0-9]$/.test(e.key) && state.pinBuffer.length < 12) {
+            state.pinBuffer += e.key;
+            document.getElementById('pinError').classList.add('hidden');
+            updatePinDisplay();
+          } else if (e.key === 'Backspace') {
+            state.pinBuffer = state.pinBuffer.slice(0, -1);
+            updatePinDisplay();
+          } else if (e.key === 'Enter') {
+            verifyAdminPin();
+          } else if (e.key === 'Escape') {
+            closePinModal();
+          }
+        } else if (e.key === 'Escape') {
+          closeAllFileMenus();
+          closeRenameModal();
+          closePreview();
+          closeSettings();
+          closeWorkerGuide();
+        }
+      });
+
+      // Modal Konfigurasi Admin
+      document.getElementById('closeSettingsModal').addEventListener('click', closeSettings);
+      document.getElementById('toggleKeyVisBtn').addEventListener('click', () => {
+        const inp = document.getElementById('inputCloudKey');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('cloudConfigForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.isAdmin) return;
+
+        state.config.url = document.getElementById('inputCloudUrl').value.trim() || PERMANENT_CONFIG.url;
+        state.config.key = document.getElementById('inputCloudKey').value.trim() || PERMANENT_CONFIG.key;
+        state.config.bucket = document.getElementById('inputBucketName').value.trim() || PERMANENT_CONFIG.bucket;
+
+        const maxGbInput = parseFloat(document.getElementById('inputMaxStorageGb').value);
+        state.config.maxStorageGb = !isNaN(maxGbInput) && maxGbInput > 0 ? maxGbInput : PERMANENT_CONFIG.maxStorageGb;
+
+        localStorage.setItem('cloudku_url', state.config.url);
+        localStorage.setItem('cloudku_key', state.config.key);
+        localStorage.setItem('cloudku_bucket', state.config.bucket);
+        localStorage.setItem('cloudku_max_gb', String(state.config.maxStorageGb));
+
+        const newPin = document.getElementById('inputNewPin').value.trim();
+        if (newPin) {
+          if (/^[0-9]{4,12}$/.test(newPin)) {
+            localStorage.setItem('cloudku_admin_pin', newPin);
+          } else {
+            showToast('PIN baru harus 4–12 digit angka.', 'error');
+            return;
+          }
+        }
+
+        closeSettings();
+        updateStorageMenuBar();
+        showToast('Konfigurasi disimpan. Menghubungkan...', 'info');
+        await initStorage();
+      });
+
+      document.getElementById('resetDefaultBtn').addEventListener('click', async () => {
+        if (!state.isAdmin) return;
+        localStorage.removeItem('cloudku_url');
+        localStorage.removeItem('cloudku_key');
+        localStorage.removeItem('cloudku_bucket');
+        localStorage.removeItem('cloudku_max_gb');
+        state.config = { ...PERMANENT_CONFIG };
+        closeSettings();
+        updateStorageMenuBar();
+        showToast('Konfigurasi dikembalikan ke default.', 'info');
+        await initStorage();
+      });
+
+      // Modal Pratinjau (Ganti Nama, Unduh, Hapus)
+      document.getElementById('closePreviewModal').addEventListener('click', closePreview);
+      document.getElementById('previewRenameBtn').addEventListener('click', () => {
+        if (state.previewFile) openRenameModal(state.previewFile.id);
+      });
+      document.getElementById('previewDownloadBtn').addEventListener('click', () => {
+        if (state.previewFile) downloadFile(state.previewFile.id);
+      });
+      document.getElementById('previewDeleteBtn').addEventListener('click', () => {
+        if (state.previewFile) deleteFile(state.previewFile.id);
+      });
+
+      // Modal Worker Guide
+      document.getElementById('openWorkerGuideBtn').addEventListener('click', openWorkerGuide);
+      document.getElementById('openWorkerGuideBannerBtn').addEventListener('click', openWorkerGuide);
+      document.getElementById('closeWorkerGuideModal').addEventListener('click', closeWorkerGuide);
+
+      document.getElementById('copyWorkerCodeBtn').addEventListener('click', async () => {
+        const code = document.getElementById('workerCodeSnippet').textContent;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(code);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast('Kode Worker berhasil disalin.');
+        } catch {
+          showToast('Salin kode secara manual.', 'info');
+        }
+      });
+
+      // Init
+      syncAdminUI();
+      updateCategoryButtonsUI();
+      updateStorageMenuBar();
+      refreshIcons();
+      initStorage();
+    });
+  </script>
+</body>
+</html>
